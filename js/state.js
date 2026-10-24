@@ -126,3 +126,4 @@ window.TouchAudioState = {
     grayCtx: grayCanvas.getContext('2d', { willReadFrequently: true })
   };
 })();
+

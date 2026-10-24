@@ -103,3 +103,4 @@ tailwind.config = {
     }
   }
 };
+
