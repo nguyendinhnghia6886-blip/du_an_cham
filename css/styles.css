@@ -1,0 +1,48 @@
+/*
+ * CSS Tùy chỉnh & Chế độ Tương phản Cao (Accessibility High-Contrast Mode)
+ * Dự án: TouchAudio Map v2.4 - Trường THPT Thạch Thất
+ */
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+main > :first-child {
+  margin-top: 0 !important;
+}
+
+main > :last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Thanh cuộn tùy chỉnh tông tối */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #060e20;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2d3449;
+  border-radius: 3px;
+}
+
+/* Chế độ Tương phản Cao hỗ trợ học sinh nhược thị */
+body.high-contrast-mode {
+  filter: contrast(1.38) saturate(1.25);
+}
+
+body.high-contrast-mode section,
+body.high-contrast-mode aside,
+body.high-contrast-mode header,
+body.high-contrast-mode footer {
+  outline: 1.5px solid #ffb95f !important;
+}

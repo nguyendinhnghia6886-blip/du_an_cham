@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html class="dark" lang="vi">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_dashboard" name="shell-type"/>
+  <title>TouchAudio Map v2.4 — Bản Đồ Thị Giác Không Gian (THPT Thạch Thất)</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="css/tailwind.config.js"></script>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container" data-initial-view="live-workspace-and-camera">
+
+  <!-- ==================== THANH ĐIỀU HƯỚNG TRÁI CỐ ĐỊNH (SIDEBAR) ==================== -->
+  <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-6 px-4 shadow-[0_1px_8px_rgba(0,0,0,0.25)]">
+    <div class="flex flex-col gap-6">
+      <!-- Nhận diện Thương hiệu -->
+      <div class="flex items-center gap-3 px-2">
+        <div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container shadow-[0_0_12px_rgba(56,189,248,0.35)]">
+          <span class="material-symbols-outlined text-[24px]">spatial_audio</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">TouchAudio</span>
+          <span class="font-label-sm text-label-sm uppercase tracking-wider text-primary">Bản Đồ Thị Giác Không Gian</span>
+        </div>
+      </div>
+
+      <!-- Trạng thái mạch Arduino Nano V3 -->
+      <button title="Nhấn để kết nối cổng USB Serial (Arduino Nano V3)" class="connect-serial-trigger mx-2 px-3 py-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high transition-colors flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-secondary" type="button">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,0.7)] animate-pulse"></span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant font-medium" id="sidebarNanoStatus">Nano V3 Hoạt động</span>
+        </div>
+        <span class="font-label-sm text-label-sm text-tertiary bg-surface-container px-2 py-0.5 rounded font-mono" id="sidebarComBadge">COM4</span>
+      </button>
+
+      <!-- 5 Phân hệ Điều hướng -->
+      <nav class="flex flex-col gap-1.5" id="mainSidebarNav">
+        <a aria-current="page" class="flex items-center gap-3 px-3 py-3 transition-colors min-h-[48px] bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[0_0_12px_rgba(56,189,248,0.25)]" data-path="live-workspace-and-camera" href="#live-workspace-and-camera">
+          <span class="material-symbols-outlined text-[22px]">videocam</span>
+          <span>Bàn làm việc &amp; Camera</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-colors min-h-[48px]" data-path="interactive-inspector-and-telemetry" href="#interactive-inspector-and-telemetry">
+          <span class="material-symbols-outlined text-[22px]">insights</span>
+          <span>Phân tích Đa lớp &amp; Lưu vết</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-colors min-h-[48px]" data-path="hardware-monitor-and-calibration" href="#hardware-monitor-and-calibration">
+          <span class="material-symbols-outlined text-[22px]">tune</span>
+          <span>Giám sát Phần cứng &amp; Hiệu chuẩn</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-colors min-h-[48px]" data-path="curriculum-presets" href="#curriculum-presets">
+          <span class="material-symbols-outlined text-[22px]">map</span>
+          <span>Thư viện Học liệu Số</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-colors min-h-[48px]" data-path="settings" href="#settings">
+          <span class="material-symbols-outlined text-[22px]">settings</span>
+          <span>Cài đặt &amp; Hồ sơ Kỹ thuật</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Chân Sidebar: Công suất Rung & Phiên bản Giao thức -->
+    <div class="flex flex-col gap-3 px-2">
+      <div class="p-3 rounded-xl bg-surface-container flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Động cơ Xúc giác</span>
+          <span class="font-label-sm text-label-sm text-secondary font-bold" id="sidebarHapticHz">240 Hz</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+          <div class="h-full w-4/5 rounded-full bg-primary-container shadow-[0_0_8px_rgba(56,189,248,0.6)] transition-all duration-200" id="sidebarHapticBar"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface-variant text-label-sm font-label-sm px-1">
+        <span class="material-symbols-outlined text-[16px] text-tertiary">shield</span>
+        <span>Giao thức Trợ năng v2.4</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== KHUNG NỘI DUNG CHÍNH ==================== -->
+  <div class="pl-72">
+    <!-- THANH HEADER TRÊN CỐ ĐỊNH -->
+    <header class="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-xl z-40 px-8 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-tertiary"></span>
+          <span class="font-label-sm text-label-sm text-on-surface font-semibold">ĐỘ TRỄ:</span>
+          <span class="font-label-sm text-label-sm text-tertiary font-bold tracking-wide" id="headerLatencyText">&lt;18ms</span>
+        </div>
+        <button class="hidden xl:flex items-center gap-2 bg-surface-container hover:bg-surface-container-high transition-colors px-3 py-1.5 rounded-full cursor-pointer" id="headerBinauralToggle" title="Nhấn để bật/tắt âm thanh không gian 3D liên tục" type="button">
+          <span class="material-symbols-outlined text-[18px] text-primary">hearing</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" id="headerBinauralText">Âm thanh Không gian 3D Hai tai</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button aria-label="Bật/Tắt nhanh âm lượng" class="h-10 px-3.5 rounded-lg bg-surface-container flex items-center gap-2.5 text-on-surface hover:bg-surface-container-high transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="headerVolumeBtn" type="button">
+          <span class="material-symbols-outlined text-[20px] text-primary">volume_up</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" id="headerVolumeText">85 dB</span>
+        </button>
+        <button aria-label="Chế độ Tương phản Cao cho người thị lực kém" class="h-10 px-3.5 rounded-lg bg-surface-container flex items-center gap-2 text-on-surface hover:bg-surface-container-high transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="headerContrastBtn" type="button">
+          <span class="material-symbols-outlined text-[20px] text-secondary">contrast</span>
+          <span class="font-label-sm text-label-sm hidden sm:inline">Tương phản Cao</span>
+        </button>
+        <div class="h-6 w-px bg-surface-container-highest mx-1"></div>
+        <div class="flex items-center gap-3 pl-1">
+          <div class="flex flex-col text-right hidden md:flex">
+            <span class="font-label-md text-label-md text-on-surface font-bold leading-tight">THPT Thạch Thất</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Nhóm nghiên cứu TouchAudio</span>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-[18px]">school</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 5 MÀN HÌNH CHỨC NĂNG SPA ==================== -->
+    <main class="w-full pt-16 px-8 pb-12 bg-surface min-h-screen">
+
+      <!-- =====================================================================
+           MÀN HÌNH 1: BÀN LÀM VIỆC & CAMERA (live-workspace-and-camera)
+           ===================================================================== -->
+      <div class="spa-view flex flex-col w-full gap-6 pt-4" id="view-live-workspace-and-camera">
+        <!-- Thanh Trạng thái Phiên học & Phần cứng -->
+        <section aria-label="Thông số Phiên học &amp; Trạng thái Phần cứng" class="w-full bg-surface-container rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-md">
+          <div class="flex items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-3 bg-surface-container-low px-4 py-2.5 rounded-lg">
+              <span class="w-3 h-3 rounded-full bg-tertiary shadow-[0_0_10px_rgba(86,229,169,0.8)] animate-pulse"></span>
+              <div class="flex flex-col">
+                <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Bài học Đang Mở</span>
+                <span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight" id="activeSessionTitle">Địa hình Thế giới (Dãy núi Himalaya)</span>
+              </div>
+            </div>
+            <div class="h-8 w-px bg-surface-container-highest hidden lg:block"></div>
+            <!-- Trạng thái Đồng bộ Khổ giấy A4 -->
+            <div class="flex items-center gap-3 bg-surface-container-lowest px-3.5 py-2 rounded-lg">
+              <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: 'FILL' 1;">crop_free</span>
+              <div class="flex flex-col">
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Đồng bộ Khung Bản đồ A4</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-label-md text-label-md text-tertiary font-bold">99,4%</span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Khóa / 4 Mốc Góc</span>
+                </div>
+              </div>
+            </div>
+            <!-- Trạng thái Mạch Arduino -->
+            <div class="flex items-center gap-3 bg-surface-container-lowest px-3.5 py-2 rounded-lg">
+              <span class="material-symbols-outlined text-[20px] text-secondary">memory</span>
+              <div class="flex flex-col">
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Mạch Nano V3 / Cổng USB</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-label-md text-label-md text-secondary font-bold">18ms</span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">| 60 FPS Liên tục</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nút Thao tác Nhanh -->
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button class="h-10 px-3.5 rounded-lg bg-surface-container-highest hover:bg-primary-container hover:text-on-primary-container text-on-surface-variant font-label-sm text-label-sm flex items-center gap-2 transition-colors" id="toggleCameraSourceBtn" type="button">
+              <span class="material-symbols-outlined text-[18px] text-tertiary">photo_camera</span>
+              <span id="cameraSourceBtnText">Bật Camera Thực Tế</span>
+            </button>
+            <button aria-label="Đồng bộ lại 4 mốc góc A4" class="h-10 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md flex items-center gap-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="resyncAnchorsBtn" type="button">
+              <span class="material-symbols-outlined text-[18px]">sync</span>
+              <span>Đồng bộ lại A4</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Lưới Bàn làm việc 12 Cột -->
+        <div class="grid grid-cols-12 gap-6 items-start">
+          <!-- PANEL TRÁI: Khung Camera Định vị Ngón tay & HUD (Cột 1-7) -->
+          <section aria-label="Khung Theo dõi Camera Trực tiếp" class="col-span-12 xl:col-span-7 flex flex-col gap-4 bg-surface-container rounded-xl p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container">
+                  <span class="material-symbols-outlined text-[20px]">videocam</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Khung Camera Cảm Biến Từ Trên Cao</h2>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">1080p @ 60 FPS • Mặt phẳng A4 Tương tác (Di chuột / Cảm ứng hoặc Webcam)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded bg-surface-container-lowest text-tertiary font-label-sm text-label-sm font-bold tracking-wide uppercase flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-tertiary animate-ping"></span>
+                  TRỰC TIẾP
+                </span>
+              </div>
+            </div>
+
+            <!-- Khung Tương tác 16:9 với 5 lớp HUD -->
+            <div class="relative w-full aspect-video bg-surface-container-lowest rounded-xl overflow-hidden shadow-inner select-none cursor-crosshair group" id="mapViewport">
+              <!-- Luồng Video Webcam Thực (Ẩn khi ở chế độ Mô phỏng) -->
+              <video autoplay class="hidden absolute inset-0 w-full h-full object-cover" id="webcamVideo" muted playsinline></video>
+
+              <!-- Ảnh nền Bản đồ Vật lý -->
+              <div class="absolute inset-0 w-full h-full bg-cover bg-center opacity-55 mix-blend-luminosity filter contrast-125 transition-transform duration-200" id="mapBgImage" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAkypYoFk_i5JRXtQZ-YMADsu-zIDGcmjAqwi0somvUo_9kTio_Z5HY7WnBUBhCcVSkK74ORt93OjEDblb2ZnJJ9JSC35X6X8mqQjRl8pK2sBhfxiSS7gh3RSIQrojPvJ4WOIfIW8LTmYwIt_RKIp0uG0D5ezyLbKleI9uQtUFD5Z69ow8WIXF4FCht_9A9xhe_Ni7z7ZcW9Jt9D6wPSM2TLQEKRpAG1VDk7bpjeEYzEqy9vQhQX6LykQ')"></div>
+
+              <!-- Canvas Bản đồ Đa lớp Tương tác -->
+              <canvas class="absolute inset-0 w-full h-full transition-transform duration-200" height="360" id="workspaceMapCanvas" width="640"></canvas>
+
+              <!-- Lớp HUD 1: Lưới tọa độ SVG -->
+              <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-35" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern height="40" id="tactileGrid" patternUnits="userSpaceOnUse" width="40">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#38bdf8" stroke-dasharray="2,4" stroke-width="0.75"></path>
+                    <circle cx="0" cy="0" fill="#38bdf8" r="1.5"></circle>
+                  </pattern>
+                </defs>
+                <rect fill="url(#tactileGrid)" height="100%" width="100%"></rect>
+              </svg>
+
+              <!-- Lớp HUD 2: 4 Mốc Góc Giấy A4 -->
+              <div class="absolute top-4 left-4 flex flex-col items-start pointer-events-none" id="cornerMarker1">
+                <div class="w-6 h-6 border-t-2 border-l-2 border-tertiary rounded-tl"></div>
+                <span class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest/80 px-1 mt-0.5 rounded">C1 [0, 0]</span>
+              </div>
+              <div class="absolute top-4 right-4 flex flex-col items-end pointer-events-none" id="cornerMarker2">
+                <div class="w-6 h-6 border-t-2 border-r-2 border-tertiary rounded-tr"></div>
+                <span class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest/80 px-1 mt-0.5 rounded">C2 [210, 0]</span>
+              </div>
+              <div class="absolute bottom-4 left-4 flex flex-col items-start pointer-events-none" id="cornerMarker3">
+                <span class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest/80 px-1 mb-0.5 rounded">C3 [0, 297]</span>
+                <div class="w-6 h-6 border-b-2 border-l-2 border-tertiary rounded-bl"></div>
+              </div>
+              <div class="absolute bottom-4 right-4 flex flex-col items-end pointer-events-none" id="cornerMarker4">
+                <span class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest/80 px-1 mb-0.5 rounded">C4 [210, 297]</span>
+                <div class="w-6 h-6 border-b-2 border-r-2 border-tertiary rounded-br"></div>
+              </div>
+
+              <!-- Lớp HUD 3: Tâm ngắm Định vị Ngón tay kèm Vòng đếm ngược 1,2 giây -->
+              <div class="absolute top-[42%] left-[54%] -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center transition-all duration-75" id="stylusReticle">
+                <div class="relative w-20 h-20 flex items-center justify-center">
+                  <div class="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-60"></div>
+                  <svg class="absolute inset-0 w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" fill="none" r="36" stroke="rgba(56,189,248,0.2)" stroke-width="3"></circle>
+                    <circle cx="40" cy="40" fill="none" id="dwellProgressCircle" r="36" stroke="#ffb95f" stroke-dasharray="226" stroke-dashoffset="226" stroke-linecap="round" stroke-width="4"></circle>
+                  </svg>
+                  <div class="w-16 h-16 rounded-full border-2 border-primary-container bg-primary-container/10 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.5)]">
+                    <div class="w-3.5 h-3.5 rounded-full bg-secondary shadow-[0_0_10px_rgba(255,185,95,0.9)] animate-pulse"></div>
+                  </div>
+                  <div class="absolute w-full h-0.5 bg-primary/70"></div>
+                  <div class="absolute h-full w-0.5 bg-primary/70"></div>
+                </div>
+                <div class="mt-2 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-lg backdrop-blur-md whitespace-nowrap">
+                  <span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                  <span class="font-label-sm text-label-sm font-bold text-on-surface" id="reticleTargetName">MỤC TIÊU: ĐỈNH EVEREST</span>
+                  <span class="font-label-sm text-label-sm text-primary font-mono" id="reticleCoordText">X: 113.4mm Y: 124.7mm</span>
+                </div>
+              </div>
+
+              <!-- Lớp HUD 4: Huy hiệu Chạm mặt giấy (Giữa trên) -->
+              <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-surface-container-lowest/90 px-4 py-1.5 rounded-full flex items-center gap-3 backdrop-blur-md shadow-md pointer-events-none">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,1)]"></span>
+                  <span class="font-label-sm text-label-sm font-bold text-on-surface">CHẠM MẶT GIẤY: CÓ</span>
+                </div>
+                <span class="text-surface-container-highest">|</span>
+                <span class="font-label-sm text-label-sm text-secondary font-semibold">LỰC ẤN: 140 mN</span>
+              </div>
+
+              <!-- Lớp HUD 5: Thông số Lọc màu HSV (Trái dưới) -->
+              <div class="absolute bottom-4 left-16 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-3 backdrop-blur-sm pointer-events-none">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full bg-secondary" title="Màu nắp đeo ngón tay đang theo dõi"></span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ngưỡng HSV:</span>
+                </div>
+                <span class="font-label-sm text-label-sm text-on-surface font-bold tracking-wider font-mono" id="hudHsvText">H: 28-36 • S: 180-255 • V: 160-255</span>
+              </div>
+            </div>
+
+            <!-- 4 Nút Điều khiển Camera Nhanh -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              <button aria-label="Chỉnh ngưỡng lọc màu HSV" class="jump-hsv-calibrate h-11 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" type="button">
+                <span class="material-symbols-outlined text-[18px] text-secondary">colorize</span>
+                <span>Chỉnh màu HSV</span>
+              </button>
+              <button aria-label="Căn chỉnh 4 góc giấy A4" class="h-11 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="hudAlignCornersBtn" type="button">
+                <span class="material-symbols-outlined text-[18px] text-tertiary">fit_screen</span>
+                <span>Căn Chỉnh 4 Góc</span>
+              </button>
+              <button aria-label="Chuyển mức phóng đại" class="h-11 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="hudZoomBtn" type="button">
+                <span class="material-symbols-outlined text-[18px] text-primary">zoom_in</span>
+                <span id="hudZoomBtnText">Thu phóng: 1.0x</span>
+              </button>
+              <button aria-label="Chế độ Ban đêm / Hồng ngoại" class="h-11 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary" id="hudNightIrBtn" type="button">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant">night_sight_auto</span>
+                <span>Chế độ Ban đêm / IR</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- PANEL PHẢI: Thông tin Điểm mốc & Phản hồi Đa giác quan (Cột 8-12) -->
+          <section aria-label="Bảng Phản hồi Đa giác quan" class="col-span-12 xl:col-span-5 flex flex-col gap-4">
+            <!-- Thẻ 1: Thông tin Điểm mốc POI Đang Trỏ -->
+            <div class="bg-surface-container rounded-xl p-5 shadow-lg flex flex-col gap-4">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-col">
+                  <div class="flex items-center gap-2">
+                    <span class="font-label-sm text-label-sm text-secondary uppercase font-bold tracking-wider" id="poiNodeId">Điểm xúc giác Mốc #4</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    <span class="font-label-sm text-label-sm text-on-surface-variant" id="poiCategory">Sống núi Đỉnh cao</span>
+                  </div>
+                  <h3 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight mt-0.5" id="poiTitle">Đỉnh núi Everest (Nóc nhà Thế giới)</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button class="h-9 px-2.5 rounded-lg bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-primary flex items-center gap-1 font-label-sm text-label-sm transition-colors" id="speakActivePoiBtn" title="Đọc thuyết minh điểm mốc hiện tại (TTS)" type="button">
+                    <span class="material-symbols-outlined text-[16px]">volume_up</span>
+                    <span>Đọc AI</span>
+                  </button>
+                  <span class="font-label-md text-label-md text-primary font-bold bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap" id="poiValueBadge">8.848 m</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 bg-surface-container-lowest p-3 rounded-lg">
+                <div class="flex flex-col">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase" id="poiMetaLabel1">Dạng địa hình</span>
+                  <span class="font-body-sm text-body-sm text-on-surface font-semibold" id="poiMetaVal1">Chóp sừng Băng hà</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase" id="poiMetaLabel2">Góc dốc sườn</span>
+                  <span class="font-body-sm text-body-sm text-secondary font-semibold" id="poiMetaVal2">Dốc 47°</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase" id="poiMetaLabel3">Chân sông băng</span>
+                  <span class="font-body-sm text-body-sm text-primary font-semibold" id="poiMetaVal3">Khumbu (5,3 km)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Thẻ 2: Tổng hợp Âm thanh Không gian 3D & Phụ đề Giọng đọc -->
+            <div class="bg-surface-container rounded-xl p-5 shadow-lg flex flex-col gap-3.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[20px] text-primary">graphic_eq</span>
+                  <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Tổng Hợp Âm Thanh Không Gian 3D</h4>
+                </div>
+                <div class="flex items-center gap-2 bg-surface-container-lowest px-2.5 py-1 rounded">
+                  <span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+                  <span class="font-label-sm text-label-sm text-primary font-bold font-mono" id="audioFreqBadge">Đang phát 580 Hz</span>
+                </div>
+              </div>
+              <!-- Thanh Tiến trình Cao độ -->
+              <div class="flex items-center justify-between text-on-surface-variant">
+                <span class="font-label-sm text-label-sm">Thung lũng (440 Hz)</span>
+                <span class="font-label-sm text-label-sm text-secondary font-bold font-mono" id="audioFreqCurrentLabel">Hiện tại: 580 Hz (Kênh: Giữa)</span>
+                <span class="font-label-sm text-label-sm">Đỉnh cao (880 Hz)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-container-lowest overflow-hidden p-0.5">
+                <div class="h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-all duration-150" id="audioFreqProgressBar" style="width: 65%;"></div>
+              </div>
+              <!-- Biểu đồ 20 cột Phổ Hài Âm -->
+              <div class="bg-surface-container-lowest p-3 rounded-lg flex flex-col gap-2">
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Phổ Tần Số Hài Âm (Kênh Đôi Trái / Phải)</span>
+                <svg class="w-full h-16" fill="none" id="eqSpectrumSvg" viewBox="0 0 320 64" xmlns="http://www.w3.org/2000/svg">
+                  <rect fill="#2d3449" height="20" rx="2" width="8" x="10" y="44"></rect>
+                  <rect fill="#2d3449" height="26" rx="2" width="8" x="25" y="38"></rect>
+                  <rect fill="#38bdf8" height="34" rx="2" width="8" x="40" y="30"></rect>
+                  <rect fill="#38bdf8" height="40" rx="2" width="8" x="55" y="24"></rect>
+                  <rect fill="#38bdf8" height="50" rx="2" width="8" x="70" y="14"></rect>
+                  <rect fill="#38bdf8" height="58" rx="2" width="8" x="85" y="6"></rect>
+                  <rect fill="#ffb95f" height="62" rx="2" width="8" x="100" y="2"></rect>
+                  <rect fill="#ffb95f" height="54" rx="2" width="8" x="115" y="10"></rect>
+                  <rect fill="#38bdf8" height="46" rx="2" width="8" x="130" y="18"></rect>
+                  <rect fill="#38bdf8" height="36" rx="2" width="8" x="145" y="28"></rect>
+                  <rect fill="#2d3449" height="28" rx="2" width="8" x="160" y="36"></rect>
+                  <rect fill="#2d3449" height="22" rx="2" width="8" x="175" y="42"></rect>
+                  <rect fill="#38bdf8" height="30" rx="2" width="8" x="190" y="34"></rect>
+                  <rect fill="#38bdf8" height="42" rx="2" width="8" x="205" y="22"></rect>
+                  <rect fill="#ffb95f" height="48" rx="2" width="8" x="220" y="16"></rect>
+                  <rect fill="#38bdf8" height="38" rx="2" width="8" x="235" y="26"></rect>
+                  <rect fill="#2d3449" height="26" rx="2" width="8" x="250" y="38"></rect>
+                  <rect fill="#2d3449" height="20" rx="2" width="8" x="265" y="44"></rect>
+                  <rect fill="#2d3449" height="14" rx="2" width="8" x="280" y="50"></rect>
+                  <rect fill="#2d3449" height="12" rx="2" width="8" x="295" y="52"></rect>
+                </svg>
+              </div>
+              <!-- Hộp Phụ đề Giọng đọc Thuyết minh AI -->
+              <div class="p-3 rounded-lg bg-surface-container-high flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-tertiary">record_voice_over</span>
+                    <span class="font-label-sm text-label-sm text-tertiary font-bold uppercase">Phụ Đề Giọng Đọc Thuyết Minh AI (Giữ 1,2 giây)</span>
+                  </div>
+                  <span class="hidden font-label-sm text-label-sm text-secondary animate-pulse" id="ttsSpeakingBadge">ĐANG ĐỌC...</span>
+                </div>
+                <p class="font-body-sm text-body-sm text-on-surface italic" id="liveVoiceTranscript">
+                  “Đỉnh Everest, nóc nhà thế giới cao 8.848 mét. Địa hình chóp sừng dốc đứng 47 độ, tần số âm thanh đạt cực đại 880 Hz và nhịp rung cảnh báo kép.”
+                </p>
+              </div>
+            </div>
+
+            <!-- Thẻ 3: Bộ Điều khiển Mô-tơ Rung Đồng xu ERM -->
+            <div class="bg-surface-container rounded-xl p-5 shadow-lg flex flex-col gap-3.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[20px] text-secondary">vibration</span>
+                  <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Bộ Điều Khiển Mô-tơ Rung Vi Mô 3V</h4>
+                </div>
+                <span class="font-label-sm text-label-sm text-tertiary font-bold bg-surface-container-lowest px-2.5 py-1 rounded">
+                  Xung PWM Bật
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-surface-container-lowest p-3 rounded-lg flex flex-col">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Độ Rộng Xung (PWM 3V)</span>
+                  <div class="flex items-baseline gap-2 mt-1">
+                    <span class="font-headline-md text-headline-md font-bold text-secondary" id="hapticDutyPct">72%</span>
+                    <span class="font-label-sm text-label-sm text-on-surface-variant" id="hapticVoltOut">(Áp ra 2.8V)</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container-highest mt-2 overflow-hidden">
+                    <div class="h-full bg-secondary rounded-full transition-all duration-150" id="hapticDutyBar" style="width: 72%;"></div>
+                  </div>
+                </div>
+                <div class="bg-surface-container-lowest p-3 rounded-lg flex flex-col">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Độ Trễ Phản Hồi Xúc Giác</span>
+                  <div class="flex items-baseline gap-2 mt-1">
+                    <span class="font-headline-md text-headline-md font-bold text-tertiary">16ms</span>
+                    <span class="font-label-sm text-label-sm text-tertiary font-semibold">(&lt;50ms An toàn)</span>
+                  </div>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant mt-2">Phản hồi xúc giác tức thì</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-surface-container-lowest px-3.5 py-2.5 rounded-lg">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-secondary">waves</span>
+                  <div class="flex flex-col">
+                    <span class="font-label-sm text-label-sm text-on-surface-variant">Kiểu Nhịp Rung:</span>
+                    <span class="font-label-md text-label-md text-on-surface font-bold" id="hapticCadenceText">Rung Kép • Cảnh báo Đỉnh cao</span>
+                  </div>
+                </div>
+                <button aria-label="Phát xung rung thử nghiệm" class="h-10 px-4 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold flex items-center gap-1.5 shadow-[0_0_12px_rgba(255,185,95,0.3)] hover:brightness-110 active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-secondary" id="testHapticBtn" type="button">
+                  <span class="material-symbols-outlined text-[18px]">touch_app</span>
+                  <span>Thử Xung Rung</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Thanh Điều khiển Tác vụ Dưới cùng -->
+        <footer aria-label="Thanh Tác vụ Xúc giác Chính" class="w-full bg-surface-container rounded-xl p-4 shadow-xl mt-2">
+          <div class="flex items-center justify-between flex-wrap gap-4">
+            <div class="flex items-center gap-2 text-on-surface-variant">
+              <span class="material-symbols-outlined text-[20px] text-primary">keyboard_command_key</span>
+              <span class="font-label-md text-label-md font-medium">Bảng Điều Khiển Nhanh Cho Giáo Viên &amp; Học Sinh</span>
+            </div>
+            <div class="flex items-center flex-wrap gap-3">
+              <button aria-label="Hiệu chuẩn màu HSV ngón tay" class="jump-hsv-calibrate min-h-[52px] px-5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md font-bold flex items-center gap-2.5 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-secondary active:scale-98" type="button">
+                <span class="material-symbols-outlined text-[22px]">auto_fix_high</span>
+                <span>Hiệu Chuẩn Màu HSV</span>
+              </button>
+              <button aria-label="Phát xung thử mô-tơ 240Hz" class="min-h-[52px] px-6 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold flex items-center gap-2.5 shadow-[0_0_16px_rgba(255,185,95,0.35)] hover:brightness-110 active:scale-98 transition-all focus:outline-none focus:ring-2 focus:ring-secondary" id="dockPulseMotorBtn" type="button">
+                <span class="material-symbols-outlined text-[22px]">offline_bolt</span>
+                <span>Thử Mô-tơ Rung (240Hz)</span>
+              </button>
+              <button aria-label="Đọc thuyết minh giọng nói AI" class="min-h-[52px] px-5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center gap-2.5 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-secondary active:scale-98" id="dockTtsVoiceBtn" type="button">
+                <span class="material-symbols-outlined text-[22px] text-tertiary">settings_voice</span>
+                <span>Đọc Thuyết Minh (TTS)</span>
+              </button>
+              <button aria-label="Ghi lại hành trình khám phá của học sinh" class="min-h-[52px] px-5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center gap-2.5 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-secondary active:scale-98" id="recordSessionBtn" type="button">
+                <span class="w-3 h-3 rounded-full bg-error" id="recordDot"></span>
+                <span id="recordText">Ghi Lại Phiên Học</span>
+              </button>
+              <button aria-label="Bật chế độ đơn sắc tương phản cao" class="min-h-[52px] px-5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center gap-2.5 shadow-[0_0_16px_rgba(56,189,248,0.35)] hover:brightness-105 active:scale-98 transition-all focus:outline-none focus:ring-2 focus:ring-secondary" id="contrastModeBtn" type="button">
+                <span class="material-symbols-outlined text-[22px]">tonality</span>
+                <span>Chế Độ Đơn Sắc</span>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      <!-- =====================================================================
+           MÀN HÌNH 3: PHÂN TÍCH ĐA LỚP & LƯU VẾT (interactive-inspector-and-telemetry)
+           ===================================================================== -->
+      <div class="spa-view hidden flex flex-col w-full gap-6 pt-4" id="view-interactive-inspector-and-telemetry">
+        <!-- Thanh Tiêu đề & Chọn Lớp Hiển thị -->
+        <section class="w-full bg-surface-container rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[24px]">layers</span>
+            </div>
+            <div>
+              <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Trình Phân Tích Bản Đồ Thị Giác Máy Tính 3 Lớp</h2>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">Di chuột lên bất kỳ lớp ảnh nào để kiểm tra giá trị độ xám (0-255), biên nhị phân (50ms) và tần số âm thanh (Hz)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button class="inspector-layer-btn h-10 px-3.5 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold" data-layer-mode="all" type="button">Hiện Cả 3 Lớp</button>
+            <button class="inspector-layer-btn h-10 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-sm text-label-sm" data-layer-mode="rgb" type="button">1. Lớp Ảnh Gốc RGB</button>
+            <button class="inspector-layer-btn h-10 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-sm text-label-sm" data-layer-mode="binary" type="button">2. Lớp Biên Nhị Phân (50ms)</button>
+            <button class="inspector-layer-btn h-10 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-sm text-label-sm" data-layer-mode="grayscale" type="button">3. Lớp Độ Xám Cao Độ</button>
+          </div>
+        </section>
+
+        <!-- Lưới 3 Lớp Bản đồ Đồng bộ -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Lớp 1: Ảnh gốc RGB -->
+          <div class="bg-surface-container-low rounded-xl p-4 shadow-lg flex flex-col gap-3" id="layerCardRgb">
+            <div class="flex items-center justify-between">
+              <span class="font-label-md text-label-md font-bold text-primary">LỚP 1 • BẢN ĐỒ GỐC TRỰC QUAN (RGB)</span>
+              <span class="font-mono text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">640×360 px</span>
+            </div>
+            <canvas class="w-full aspect-video rounded-lg bg-surface-container-lowest cursor-crosshair border border-surface-container-highest" height="180" id="inspCanvasRgb" width="320"></canvas>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Bản đồ trực quan gốc hiển thị địa danh, tọa độ mốc POI và hệ trục định vị A4.</p>
+          </div>
+
+          <!-- Lớp 2: Biên nhị phân -->
+          <div class="bg-surface-container-low rounded-xl p-4 shadow-lg flex flex-col gap-3" id="layerCardBinary">
+            <div class="flex items-center justify-between">
+              <span class="font-label-md text-label-md font-bold text-secondary">LỚP 2 • ĐƯỜNG BIÊN NHỊ PHÂN (50ms)</span>
+              <span class="font-mono text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded">TÁCH BIÊN SOBEL</span>
+            </div>
+            <canvas class="w-full aspect-video rounded-lg bg-surface-container-lowest cursor-crosshair border border-surface-container-highest" height="180" id="inspCanvasBinary" width="320"></canvas>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Lớp biên nhị phân: Khi ngón tay cắt qua vạch trắng sẽ kích xung rung ngắn 50ms tạo cảm giác gờ nổi.</p>
+          </div>
+
+          <!-- Lớp 3: Độ xám Cao độ -->
+          <div class="bg-surface-container-low rounded-xl p-4 shadow-lg flex flex-col gap-3" id="layerCardGray">
+            <div class="flex items-center justify-between">
+              <span class="font-label-md text-label-md font-bold text-tertiary">LỚP 3 • ĐỘ XÁM ĐIỀU BIẾN ÂM (0-255)</span>
+              <span class="font-mono text-label-sm text-tertiary bg-surface-container px-2 py-0.5 rounded">440–880 Hz</span>
+            </div>
+            <canvas class="w-full aspect-video rounded-lg bg-surface-container-lowest cursor-crosshair border border-surface-container-highest" height="180" id="inspCanvasGray" width="320"></canvas>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Lớp độ xám điều biến liên tục tần số âm thanh Web Audio từ 440Hz (vùng tối) tới 880Hz (vùng sáng).</p>
+          </div>
+        </section>
+
+        <!-- Thanh Dò Điểm Ảnh Thời gian thực -->
+        <section class="bg-surface-container-lowest rounded-xl p-4 grid grid-cols-2 md:grid-cols-4 gap-4 border border-surface-container-high">
+          <div>
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Tọa Độ Dò Trên Giấy A4</span>
+            <span class="font-mono text-label-lg font-bold text-primary" id="inspectorProbeCoord">X: 113.4mm, Y: 124.7mm</span>
+          </div>
+          <div>
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Giá Trị Độ Xám (0-255)</span>
+            <span class="font-mono text-label-lg font-bold text-on-surface" id="inspectorProbeGray">255 / 255</span>
+          </div>
+          <div>
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Trạng Thái Đường Biên</span>
+            <span class="font-mono text-label-lg font-bold text-tertiary" id="inspectorProbeEdge">VÙNG BỀ MẶT TRỐNG</span>
+          </div>
+          <div>
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase block">Tần Số Âm Thanh Phát Ra</span>
+            <span class="font-mono text-label-lg font-bold text-secondary" id="inspectorProbeHz">880 Hz</span>
+          </div>
+        </section>
+
+        <!-- Bản đồ Nhiệt Lưu vết Ngón tay & Đồ thị Telemetry -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section class="lg:col-span-6 bg-surface-container rounded-xl p-5 shadow-lg flex flex-col gap-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Bản Đồ Nhiệt Lưu Vết Ngón Tay &amp; Phát Lại</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Hiển thị quỹ đạo khám phá của học sinh trên giấy A4 và phát lại hành trình</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button class="h-9 px-3.5 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center gap-1.5" id="replaySessionBtn" type="button">
+                  <span class="material-symbols-outlined text-[16px]">play_circle</span>
+                  <span>Phát lại Phiên học</span>
+                </button>
+                <button class="h-9 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm" id="clearTrajectoryBtn" type="button">Xóa vết</button>
+              </div>
+            </div>
+            <canvas class="w-full aspect-video rounded-xl bg-surface-container-lowest border border-surface-container-highest" height="270" id="trajectoryHeatmapCanvas" width="480"></canvas>
+            <div class="grid grid-cols-3 gap-3 bg-surface-container-lowest p-3 rounded-lg">
+              <div>
+                <span class="font-label-sm text-label-sm text-on-surface-variant block">QUÃNG ĐƯỜNG DÒ TÌM</span>
+                <span class="font-mono text-headline-sm font-bold text-primary" id="statTotalDistance">428 mm</span>
+              </div>
+              <div>
+                <span class="font-label-sm text-label-sm text-on-surface-variant block">ĐIỂM MỐC ĐÃ DỪNG (1,2s)</span>
+                <span class="font-mono text-headline-sm font-bold text-tertiary" id="statPoiDwells">4</span>
+              </div>
+              <div>
+                <span class="font-label-sm text-label-sm text-on-surface-variant block">SỐ LẦN CHẠM BIÊN (50ms)</span>
+                <span class="font-mono text-headline-sm font-bold text-secondary" id="statBoundaryHits">19</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="lg:col-span-6 bg-surface-container rounded-xl p-5 shadow-lg flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Biểu Đồ Thông Số Cảm Biến Thời Gian Thực</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Đồ thị theo dõi: Tần số Âm thanh (Hz), Độ rộng xung PWM (%) &amp; Độ trễ (ms)</p>
+              </div>
+              <div class="flex items-center gap-3 font-mono text-label-sm">
+                <span class="text-primary">● Tần số Hz</span>
+                <span class="text-secondary">● Xung PWM %</span>
+                <span class="text-tertiary">● Độ trễ ms</span>
+              </div>
+            </div>
+            <canvas class="w-full aspect-video rounded-xl bg-surface-container-lowest p-2 border border-surface-container-highest" height="270" id="telemetryLineChart" width="480"></canvas>
+            <div class="bg-surface-container-lowest p-3 rounded-lg flex items-center justify-between font-mono text-label-sm text-on-surface-variant">
+              <span>TỐC ĐỘ LẤY MẪU: <strong class="text-on-surface">60 Hz</strong></span>
+              <span>ĐỘ TRỄ TRUNG BÌNH: <strong class="text-tertiary">16,2 ms</strong></span>
+              <span>SUY HAO GÓI TIN: <strong class="text-tertiary">0,00%</strong></span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           MÀN HÌNH 2: GIÁM SÁT PHẦN CỨNG & HIỆU CHUẨN (hardware-monitor-and-calibration)
+           ===================================================================== -->
+      <div class="spa-view hidden flex flex-col w-full gap-6 pt-4" id="view-hardware-monitor-and-calibration">
+        <!-- 4 Thẻ Thông số Phần cứng Đầu trang -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+          <!-- Thẻ 1: Vi điều khiển -->
+          <div class="bg-surface-container-low rounded-xl p-5 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-200">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+                  <span class="material-symbols-outlined text-[20px]">memory</span>
+                </div>
+                <div>
+                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Vi điều khiển</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Arduino Nano V3</span>
+                </div>
+              </div>
+              <button class="connect-serial-trigger inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold shadow hover:brightness-110" type="button">
+                <span class="w-2 h-2 rounded-full bg-on-primary-container animate-ping"></span>
+                <span id="connectSerialBtnText">Kết nối Cổng USB</span>
+              </button>
+            </div>
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>CỔNG: <strong class="text-on-surface font-mono">COM4 / USB0</strong></span>
+                <span>TỐC ĐỘ: <strong class="text-on-surface font-mono">115200</strong></span>
+              </div>
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>ĐỘ TRỄ TRUYỀN</span>
+                <span class="text-tertiary font-mono font-bold tracking-tight">3,8 ms ± 0,2ms</span>
+              </div>
+              <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
+                <div class="bg-tertiary h-full w-[94%]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 2: Mô-tơ Rung Đồng xu -->
+          <div class="bg-surface-container-low rounded-xl p-5 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-200">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-secondary">
+                  <span class="material-symbols-outlined text-[20px]">vibration</span>
+                </div>
+                <div>
+                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Mô-tơ Rung Đồng xu</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Mạch Đệm ERM 3V</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-label-sm text-label-sm font-semibold">
+                <span class="w-2 h-2 rounded-full bg-secondary"></span>
+                SẴN SÀNG
+              </span>
+            </div>
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>ÁP CHUẨN: <strong class="text-on-surface font-mono">3,00 V</strong></span>
+                <span>ÁP ĐO: <strong class="text-secondary font-mono">3,12 V</strong></span>
+              </div>
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>TẢI XÚC GIÁC</span>
+                <span class="text-secondary font-mono font-bold">240 Hz • 85% PWM</span>
+              </div>
+              <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
+                <div class="bg-secondary h-full w-4/5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 3: Cảm biến Quang học -->
+          <div class="bg-surface-container-low rounded-xl p-5 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-200">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
+                  <span class="material-symbols-outlined text-[20px]">visibility</span>
+                </div>
+                <div>
+                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Định vị Quang học</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Camera Kẹp Bàn</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-primary font-mono text-label-sm">
+                60.0 FPS
+              </span>
+            </div>
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>ĐỘ PHÂN GIẢI: <strong class="text-on-surface font-mono">1920×1080p</strong></span>
+                <span>ĐỘ RUNG: <strong class="text-tertiary font-mono">0,18 ms</strong></span>
+              </div>
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>TÂM VÙNG MÀU</span>
+                <span class="text-primary font-mono font-bold" id="hwCentroidReadout">X:642 Y:489</span>
+              </div>
+              <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
+                <div class="bg-primary-container h-full w-[98%]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 4: Khung Bản đồ A4 -->
+          <div class="bg-surface-container-low rounded-xl p-5 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-200">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-tertiary">
+                  <span class="material-symbols-outlined text-[20px]">crop_free</span>
+                </div>
+                <div>
+                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Khung Bản đồ Xúc giác</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Khổ Giấy A4 Chuẩn</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-container text-tertiary font-mono text-label-sm">
+                KHỚP 98,4%
+              </span>
+            </div>
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>ĐỘ NGHIÊNG GÓC</span>
+                <span class="text-on-surface font-mono">&lt; 0,6° XOAY</span>
+              </div>
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>MỐC GÓC ĐÃ KHÓA</span>
+                <span class="text-tertiary font-mono font-bold">4 / 4 ĐỒNG BỘ</span>
+              </div>
+              <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
+                <div class="bg-tertiary h-full w-[98.4%]"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bố cục 3 Cột Hiệu chuẩn & Kiểm thử -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-start">
+          <!-- CỘT TRÁI: Hiệu chuẩn Khổ giấy A4 & Bộ lọc màu HSV (5 Cột) -->
+          <div class="lg:col-span-5 flex flex-col gap-6">
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary-container">
+                    <span class="material-symbols-outlined text-[22px]">center_focus_strong</span>
+                  </div>
+                  <div>
+                    <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Hiệu Chuẩn Mặt Phẳng Giấy A4</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Chạm 4 mốc góc để đồng bộ ma trận tọa độ không gian</p>
+                  </div>
+                </div>
+                <button class="h-10 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md flex items-center gap-1.5 transition-colors" id="recal-btn" type="button">
+                  <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+                  <span>Đặt lại Ma trận</span>
+                </button>
+              </div>
+
+              <!-- Sơ đồ Khung giấy A4 Tương tác -->
+              <div class="relative w-full aspect-[1.414/1] bg-surface-container-lowest rounded-xl p-6 flex items-center justify-center overflow-hidden shadow-inner select-none">
+                <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                <div class="relative w-4/5 h-4/5 bg-surface-container/60 rounded-md shadow-2xl flex flex-col justify-between p-4">
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-40">
+                    <span class="font-label-lg text-label-lg text-primary tracking-widest font-mono">KHỔ A4 :: 210 × 297mm</span>
+                    <span class="font-label-sm text-label-sm text-on-surface-variant tracking-wider mt-1">ĐỘ PHÂN GIẢI KHÔNG GIAN 0,25mm</span>
+                    <div class="w-24 h-px bg-primary/40 my-2"></div>
+                    <span class="font-label-sm text-label-sm text-tertiary font-mono" id="calibration-status">ĐÃ KHÓA MA TRẬN [H_CALIB_OK]</span>
+                  </div>
+                  <div class="flex items-center justify-between z-10">
+                    <button class="corner-target group w-14 h-14 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container flex flex-col items-center justify-center transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-secondary active:scale-95 text-tertiary" data-corner="TL" type="button">
+                      <span class="material-symbols-outlined text-[24px]">adjust</span>
+                      <span class="font-label-sm text-label-sm font-mono mt-0.5 text-on-surface group-hover:text-on-primary-container font-bold">TL (0,0)</span>
+                    </button>
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-mono text-label-sm">
+                      <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      <span>Rộng: 210mm</span>
+                    </div>
+                    <button class="corner-target group w-14 h-14 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container flex flex-col items-center justify-center transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-secondary active:scale-95 text-tertiary" data-corner="TR" type="button">
+                      <span class="material-symbols-outlined text-[24px]">adjust</span>
+                      <span class="font-label-sm text-label-sm font-mono mt-0.5 text-on-surface group-hover:text-on-primary-container font-bold">TR (1,0)</span>
+                    </button>
+                  </div>
+                  <div class="z-10 flex items-center justify-center">
+                    <div class="relative group cursor-pointer" id="simulated-stylus">
+                      <div class="w-8 h-8 rounded-full bg-secondary/20 flex items-center justify-center animate-pulse">
+                        <div class="w-3.5 h-3.5 rounded-full bg-secondary shadow-[0_0_12px_rgba(255,185,95,0.9)]"></div>
+                      </div>
+                      <div class="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-surface-container-highest text-secondary font-mono font-bold text-label-sm whitespace-nowrap shadow-md pointer-events-none">
+                        NGÓN TAY ĐANG DÒ
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between z-10">
+                    <button class="corner-target group w-14 h-14 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container flex flex-col items-center justify-center transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-secondary active:scale-95 text-tertiary" data-corner="BL" type="button">
+                      <span class="material-symbols-outlined text-[24px]">adjust</span>
+                      <span class="font-label-sm text-label-sm font-mono mt-0.5 text-on-surface group-hover:text-on-primary-container font-bold">BL (0,1)</span>
+                    </button>
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-mono text-label-sm">
+                      <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      <span>Dài: 297mm</span>
+                    </div>
+                    <button class="corner-target group w-14 h-14 rounded-xl bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container flex flex-col items-center justify-center transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-secondary active:scale-95 text-tertiary" data-corner="BR" type="button">
+                      <span class="material-symbols-outlined text-[24px]">adjust</span>
+                      <span class="font-label-sm text-label-sm font-mono mt-0.5 text-on-surface group-hover:text-on-primary-container font-bold">BR (1,1)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <button class="min-h-[48px] px-4 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-transform active:scale-[0.98]" id="test-alignment-audio" type="button">
+                  <span class="material-symbols-outlined text-primary text-[20px]">spatial_tracking</span>
+                  <span>Quét Âm Báo 4 Góc</span>
+                </button>
+                <button class="min-h-[48px] px-4 py-3 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110 transition-transform active:scale-[0.98]" id="snap-plane-cam" type="button">
+                  <span class="material-symbols-outlined text-[20px]">auto_fix_high</span>
+                  <span>Tự Động Nhận Diện A4</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Bộ Tinh chỉnh Màu HSV -->
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-secondary/15 flex items-center justify-center text-secondary">
+                    <span class="material-symbols-outlined text-[22px]">colorize</span>
+                  </div>
+                  <div>
+                    <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Bộ Tinh Chỉnh Lọc Màu Ngón Tay (HSV)</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Tách vùng màu nắp đeo ngón tay từ Camera</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-lg">
+                  <div class="w-5 h-5 rounded-full bg-secondary shadow-[0_0_8px_rgba(255,185,95,0.8)]" id="hsvColorSwatch"></div>
+                  <span class="font-mono text-label-sm text-secondary font-bold">ĐÃ KHÓA HSV</span>
+                </div>
+              </div>
+              <div class="space-y-5">
+                <div class="space-y-2">
+                  <div class="flex justify-between items-center">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5" for="hue-range">
+                      <span>Dải Tông Màu (Hue)</span>
+                      <span class="text-secondary font-mono text-label-sm">(Nắp Vàng / Cam)</span>
+                    </label>
+                    <span class="font-mono text-label-sm text-on-surface-variant bg-surface-container-lowest px-2 py-0.5 rounded" id="hue-val">17° - 47°</span>
+                  </div>
+                  <input class="w-full h-3 rounded-lg appearance-none bg-surface-container-highest cursor-pointer accent-secondary focus:outline-none focus:ring-2 focus:ring-secondary" id="hue-range" max="180" min="0" type="range" value="32"/>
+                  <div class="h-2 w-full rounded-full bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 via-cyan-400 to-purple-500 opacity-70"></div>
+                </div>
+                <div class="space-y-2">
+                  <div class="flex justify-between items-center">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5" for="sat-range">
+                      <span>Ngưỡng Độ Bão Hòa Tối Thiểu (Saturation)</span>
+                      <span class="text-on-surface-variant text-label-sm">(&gt; 120/255)</span>
+                    </label>
+                    <span class="font-mono text-label-sm text-on-surface-variant bg-surface-container-lowest px-2 py-0.5 rounded" id="sat-val">150 / 255</span>
+                  </div>
+                  <input class="w-full h-3 rounded-lg appearance-none bg-surface-container-highest cursor-pointer accent-primary focus:outline-none focus:ring-2 focus:ring-primary" id="sat-range" max="255" min="0" type="range" value="150"/>
+                </div>
+                <div class="space-y-2">
+                  <div class="flex justify-between items-center">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5" for="val-range">
+                      <span>Ngưỡng Độ Sáng Tối Thiểu (Value)</span>
+                      <span class="text-on-surface-variant text-label-sm">(Tối thiểu 85)</span>
+                    </label>
+                    <span class="font-mono text-label-sm text-on-surface-variant bg-surface-container-lowest px-2 py-0.5 rounded" id="val-val">135 / 255</span>
+                  </div>
+                  <input class="w-full h-3 rounded-lg appearance-none bg-surface-container-highest cursor-pointer accent-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary" id="val-range" max="255" min="0" type="range" value="135"/>
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest rounded-lg p-3 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
+                  <span>Diện tích Vùng màu: <strong class="text-on-surface font-mono" id="hsvBlobSizeText">142 px²</strong></span>
+                </div>
+                <span class="text-tertiary font-mono">ĐỘ TIN CẬY: 99,2%</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- CỘT GIỮA: Bàn Kiểm thử Xung rung ERM & La bàn Âm thanh (4 Cột) -->
+          <div class="lg:col-span-4 flex flex-col gap-6">
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-secondary/15 flex items-center justify-center text-secondary">
+                    <span class="material-symbols-outlined text-[22px]">sensors</span>
+                  </div>
+                  <div>
+                    <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Bàn Thử Xung Rung ERM</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Kiểm tra các mẫu xung mô-tơ đồng xu 3V</p>
+                  </div>
+                </div>
+                <span class="text-secondary font-mono text-label-sm bg-surface-container px-2.5 py-1 rounded">CỘNG HƯỞNG 240Hz</span>
+              </div>
+              <p class="text-on-surface-variant font-body-sm text-body-sm">
+                Truyền trực tiếp lệnh băm xung PWM tới chân D9 của mạch Arduino Nano V3 qua cáp USB Serial.
+              </p>
+              <div class="flex flex-col gap-3">
+                <button class="haptic-trigger w-full min-h-[56px] p-4 rounded-xl bg-surface-container hover:bg-surface-container-high transition-all text-left flex items-center justify-between group focus:outline-none focus:ring-4 focus:ring-secondary active:scale-[0.98]" data-pattern="WAYPOINT_CLICK_40MS" type="button">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-on-primary-container transition-colors">
+                      <span class="material-symbols-outlined text-[18px]">touch_app</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="font-label-lg text-label-lg text-on-surface font-bold">Xung Nảy Ngắn Điểm Mốc</span>
+                      <span class="font-label-sm text-label-sm text-on-surface-variant font-mono">40ms • 100% PWM Xung đơn</span>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-primary text-[20px] group-hover:translate-x-1 transition-transform">play_arrow</span>
+                </button>
+
+                <button class="haptic-trigger w-full min-h-[56px] p-4 rounded-xl bg-surface-container hover:bg-surface-container-high transition-all text-left flex items-center justify-between group focus:outline-none focus:ring-4 focus:ring-secondary active:scale-[0.98]" data-pattern="BOUNDARY_BUZZ_CONTINUOUS" type="button">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary transition-colors">
+                      <span class="material-symbols-outlined text-[18px]">waves</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="font-label-lg text-label-lg text-on-surface font-bold">Rung Liên Tục Đường Biên</span>
+                      <span class="font-label-sm text-label-sm text-on-surface-variant font-mono">220ms • 180Hz Báo hiệu Ranh giới</span>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-secondary text-[20px] group-hover:translate-x-1 transition-transform">play_arrow</span>
+                </button>
+
+                <button class="haptic-trigger w-full min-h-[56px] p-4 rounded-xl bg-surface-container hover:bg-surface-container-high transition-all text-left flex items-center justify-between group focus:outline-none focus:ring-4 focus:ring-secondary active:scale-[0.98]" data-pattern="ELEVATION_RAMP_ASCEND" type="button">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center text-tertiary group-hover:bg-tertiary group-hover:text-on-tertiary transition-colors">
+                      <span class="material-symbols-outlined text-[18px]">trending_up</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="font-label-lg text-label-lg text-on-surface font-bold">Xung Tăng Dần Leo Dốc Núi</span>
+                      <span class="font-label-sm text-label-sm text-on-surface-variant font-mono">350ms • Dốc PWM từ 30% → 100%</span>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-tertiary text-[20px] group-hover:translate-x-1 transition-transform">play_arrow</span>
+                </button>
+
+                <button class="haptic-trigger w-full min-h-[56px] p-4 rounded-xl bg-surface-container hover:bg-surface-container-high transition-all text-left flex items-center justify-between group focus:outline-none focus:ring-4 focus:ring-secondary active:scale-[0.98]" data-pattern="ERROR_OFFMAP_DOUBLE" type="button">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center text-error group-hover:bg-error group-hover:text-on-error transition-colors">
+                      <span class="material-symbols-outlined text-[18px]">warning</span>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="font-label-lg text-label-lg text-on-surface font-bold">Rung Kép Cảnh Báo Ra Ngoài Khổ A4</span>
+                      <span class="font-label-sm text-label-sm text-on-surface-variant font-mono">Nhịp Kép • 80ms × 2 (Cách nhau 40ms)</span>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-error text-[20px] group-hover:translate-x-1 transition-transform">play_arrow</span>
+                </button>
+              </div>
+
+              <div class="pt-2 space-y-3">
+                <div class="flex justify-between items-center">
+                  <label class="font-label-md text-label-md text-on-surface font-semibold" for="haptic-intensity">
+                    Cường Độ Lực Rung Nền: <span class="text-secondary font-mono" id="intensity-val">85%</span>
+                  </label>
+                  <span class="font-label-sm text-label-sm text-secondary bg-surface-container-lowest px-2 py-0.5 rounded font-mono">HỖ TRỢ KHIẾM THỊ</span>
+                </div>
+                <input class="w-full h-3 rounded-lg appearance-none bg-surface-container-highest cursor-pointer accent-secondary focus:outline-none focus:ring-2 focus:ring-secondary" id="haptic-intensity" max="100" min="20" type="range" value="85"/>
+                <div class="flex justify-between text-on-surface-variant font-label-sm text-label-sm font-mono">
+                  <span>20% (Nhẹ)</span>
+                  <span>60% (Tiêu chuẩn)</span>
+                  <span class="text-secondary font-bold">100% (Rõ nét)</span>
+                </div>
+              </div>
+
+              <div class="bg-surface-container-lowest p-4 rounded-xl flex items-center justify-between gap-4">
+                <div class="flex flex-col">
+                  <span class="font-label-md text-label-md text-on-surface font-bold">Đồng Bộ Âm Báo &amp; Xung Rung</span>
+                  <span class="font-body-sm text-body-sm text-on-surface-variant">Phát âm báo 440Hz đồng thời khi kích mô-tơ</span>
+                </div>
+                <button aria-pressed="true" class="w-14 h-8 bg-tertiary rounded-full p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary flex items-center justify-end" id="sync-toggle" type="button">
+                  <div class="w-6 h-6 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center text-tertiary">
+                    <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+                  </div>
+                </button>
+              </div>
+            </section>
+
+            <!-- La bàn Định hướng Âm thanh Không gian -->
+            <section class="bg-surface-container-low rounded-xl p-5 shadow-xl flex flex-col gap-3">
+              <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">La Bàn Định Hướng Âm Thanh Không Gian</span>
+              <div class="flex items-center gap-4">
+                <div class="relative w-20 h-20 rounded-full bg-surface-container-lowest flex items-center justify-center border-2 border-surface-container-highest">
+                  <span class="absolute top-1 text-secondary font-mono text-[10px] font-bold">B</span>
+                  <span class="absolute right-1 text-on-surface-variant font-mono text-[10px]">Đ</span>
+                  <span class="absolute bottom-1 text-on-surface-variant font-mono text-[10px]">N</span>
+                  <span class="absolute left-1 text-on-surface-variant font-mono text-[10px]">T</span>
+                  <div class="w-1 h-12 bg-gradient-to-t from-transparent via-primary-container to-secondary rounded-full transform rotate-45 origin-center transition-transform duration-150" id="compassNeedle"></div>
+                  <div class="w-2.5 h-2.5 rounded-full bg-surface-container-high border border-primary"></div>
+                </div>
+                <div class="flex flex-col gap-1 text-on-surface-variant font-label-sm text-label-sm">
+                  <span class="text-on-surface font-semibold">Hướng Di Chuyển Ngón Tay: <strong class="text-primary font-mono" id="compassHeadingText">045° Đông Bắc</strong></span>
+                  <span>Cân Bằng Âm Thanh 2 Tai: <strong class="text-on-surface font-mono" id="compassPanText">Trái 46% / Phải 54%</strong></span>
+                  <span>Khoảng Cách Camera: <strong class="text-tertiary font-mono">Trục Z +28cm</strong></span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- CỘT PHẢI: Nhật ký Truyền thông Serial & Bảo trì (3 Cột) -->
+          <div class="lg:col-span-3 flex flex-col gap-6">
+            <section class="bg-surface-container-low rounded-xl p-5 shadow-xl flex flex-col gap-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,0.8)]"></span>
+                  <span class="font-label-md text-label-md text-on-surface font-bold">Nhật Ký Truyền Thông Serial</span>
+                </div>
+                <span class="font-label-sm text-label-sm text-tertiary font-mono bg-surface-container-lowest px-2 py-0.5 rounded">TRỰC TIẾP</span>
+              </div>
+              <div class="w-full h-80 bg-surface-container-lowest rounded-xl p-3 font-mono text-[11px] leading-relaxed text-on-surface-variant overflow-y-auto space-y-1.5 shadow-inner select-text" id="serial-terminal">
+                <div class="text-primary/70">[14:32:00.12] KHỞI_TẠO: Arduino Nano V3 trên cổng COM4</div>
+                <div class="text-primary/70">[14:32:00.18] BAUD 115200 :: Giao thức 8-N-1 sẵn sàng</div>
+                <div class="text-tertiary">[14:32:00.34] &lt;MA_TRẬN_A4&gt; Đã nạp hiệu chuẩn 210x297mm</div>
+                <div class="text-on-surface">[14:32:01.04] PHẢN_HỒI &lt;HAPTIC_OK&gt; Áp mô-tơ: 3,12V</div>
+                <div>[14:32:01.12] CAMERA_TRÊN_CAO khóa tâm màu (X:642, Y:489)</div>
+                <div class="text-secondary">[14:32:01.28] KÍCH_XUNG_RUNG: Chân D9 PWM 216 (85%)</div>
+                <div class="text-tertiary">[14:32:01.48] ĐỒNG_BỘ_4_GÓC: Sai số phối cảnh 0,04mm</div>
+                <div class="text-primary animate-pulse font-bold" id="terminal-cursor">&gt; _</div>
+              </div>
+              <form class="flex gap-1.5" id="serialCmdForm">
+                <input class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest border border-surface-container-highest font-mono text-xs text-on-surface focus:outline-none focus:border-primary" id="serialCmdInput" placeholder="PWM:200;DUR:50;PAT:CLICK" type="text"/>
+                <button class="h-9 px-3 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold" type="submit">Gửi</button>
+              </form>
+              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                <span>PHÁT: <strong class="text-on-surface font-mono">1,2 KB/s</strong></span>
+                <span>NHẬN: <strong class="text-on-surface font-mono">4,8 KB/s</strong></span>
+                <span class="text-tertiary">LỖI: 0</span>
+              </div>
+            </section>
+
+            <!-- Bảo trì Thiết bị -->
+            <section class="bg-surface-container-low rounded-xl p-5 shadow-xl flex flex-col gap-3">
+              <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Bảo Trì &amp; Xuất Dữ Liệu</span>
+              <button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors" id="download-log-btn" type="button">
+                <span class="material-symbols-outlined text-[18px] text-primary">download</span>
+                <span>Tải Nhật Ký Phiên Học (.json)</span>
+              </button>
+              <button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-secondary font-label-md text-label-md flex items-center justify-center gap-2 transition-colors" id="defaults-btn" type="button">
+                <span class="material-symbols-outlined text-[18px]">restore</span>
+                <span>Khôi Phục Thông Số Gốc</span>
+              </button>
+              <button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110 shadow-lg transition-transform active:scale-[0.98]" id="firmware-btn" type="button">
+                <span class="material-symbols-outlined text-[18px]">upload</span>
+                <span>Nạp Firmware Nano v2.4</span>
+              </button>
+              <div class="mt-2 p-3 rounded-lg bg-surface-container-lowest flex items-center gap-3">
+                <span class="material-symbols-outlined text-tertiary text-[20px]">security</span>
+                <div class="flex flex-col text-label-sm font-label-sm">
+                  <span class="text-on-surface font-semibold">Khóa Bảo Vệ Quá Áp Đang Bật</span>
+                  <span class="text-on-surface-variant">Giới hạn áp đỉnh mô-tơ rung ≤ 3,3V</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           MÀN HÌNH 4: THƯ VIỆN HỌC LIỆU SỐ (curriculum-presets)
+           ===================================================================== -->
+      <div class="spa-view hidden flex flex-col w-full gap-6 pt-4" id="view-curriculum-presets">
+        <section class="bg-surface-container rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container">
+              <span class="material-symbols-outlined text-[24px]">library_books</span>
+            </div>
+            <div>
+              <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Thư Viện Học Liệu Số Đa Giác Quan (THPT Thạch Thất)</h2>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">Chọn bài học Địa lý, Toán học hoặc Vật lý để nạp trực tiếp vào bàn làm việc cảm biến A4</p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-tertiary font-mono text-label-sm">4 BÀI HỌC MẪU + TRÌNH TẠO BÀI HỌC MỚI</span>
+        </section>
+
+        <!-- Lưới 4 Học liệu Mẫu -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Học liệu 1: Himalaya -->
+          <div class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col justify-between gap-4 border border-surface-container-high hover:border-primary transition-colors">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded bg-primary-container/20 text-primary font-label-sm text-label-sm font-bold">ĐỊA LÝ TỰ NHIÊN • BÀI HỌC #1</span>
+                <span class="font-mono text-label-sm text-secondary">5 Điểm Mốc • 440–880 Hz</span>
+              </div>
+              <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Địa hình Thế giới — Dãy núi Himalaya</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                Khám phá dãy Himalaya: Đỉnh Everest (8.848m), Đỉnh K2 (8.611m), Sông băng Khumbu, Cao nguyên Tây Tạng và Đồng bằng Ấn-Hằng. Tần số âm thanh biến thiên tuyến tính theo độ cao địa hình.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Đỉnh Everest 8.848m</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Đỉnh K2 8.611m</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Sông băng Khumbu</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Tây Tạng 4.500m</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button class="load-preset-btn flex-1 min-h-[48px] rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110" data-preset-id="himalaya" type="button">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Mở Bài Học Này</span>
+              </button>
+              <button class="preview-preset-tts-btn min-h-[48px] px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-tertiary font-label-md text-label-md flex items-center gap-1.5" data-preset-id="himalaya" type="button">
+                <span class="material-symbols-outlined text-[20px]">record_voice_over</span>
+                <span>Nghe thử</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Học liệu 2: Địa hình & Chủ quyền Việt Nam -->
+          <div class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col justify-between gap-4 border border-surface-container-high hover:border-tertiary transition-colors">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded bg-tertiary/20 text-tertiary font-label-sm text-label-sm font-bold">ĐỊA LÝ &amp; CHỦ QUYỀN • BÀI HỌC #2</span>
+                <span class="font-mono text-label-sm text-secondary">5 Điểm Mốc • Hoàng Sa &amp; Trường Sa</span>
+              </div>
+              <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Bản đồ Địa hình &amp; Chủ quyền Việt Nam</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                Bản đồ chữ S đất liền và biển đảo Tổ quốc: Đỉnh Fansipan (3.147m - Hoàng Liên Sơn), Thủ đô Hà Nội &amp; Đồng bằng Sông Hồng, Dãy Trường Sơn, Quần đảo Hoàng Sa (Đà Nẵng) và Quần đảo Trường Sa (Khánh Hòa).
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-tertiary">Fansipan 3.147m</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-secondary">QĐ. Hoàng Sa</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-secondary">QĐ. Trường Sa</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Dãy Trường Sơn</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button class="load-preset-btn flex-1 min-h-[48px] rounded-lg bg-tertiary text-on-tertiary font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110" data-preset-id="vietnam" type="button">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Mở Bài Học Này</span>
+              </button>
+              <button class="preview-preset-tts-btn min-h-[48px] px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-tertiary font-label-md text-label-md flex items-center gap-1.5" data-preset-id="vietnam" type="button">
+                <span class="material-symbols-outlined text-[20px]">record_voice_over</span>
+                <span>Nghe thử</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Học liệu 3: Toán học Hàm bậc 3 -->
+          <div class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col justify-between gap-4 border border-surface-container-high hover:border-secondary transition-colors">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded bg-secondary/20 text-secondary font-label-sm text-label-sm font-bold">TOÁN HỌC GIẢI TÍCH • BÀI HỌC #3</span>
+                <span class="font-mono text-label-sm text-primary">y = x³ - 3x • 5 Điểm Mốc</span>
+              </div>
+              <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Đồ thị Hàm số Bậc 3 (y = x³ - 3x)</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                Hỗ trợ học sinh khiếm thị học khảo sát hàm số: Cảm nhận trực tiếp Điểm Cực Đại A(-1, 2) bằng tần số âm thanh đỉnh 840Hz, Điểm Uốn O(0,0), Điểm Cực Tiểu B(1, -2) âm trầm và 2 nghiệm cắt trục Ox tại ±√3.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Cực đại (-1, 2)</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Điểm uốn O(0,0)</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Cực tiểu (1, -2)</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Nghiệm x = ±√3</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button class="load-preset-btn flex-1 min-h-[48px] rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110" data-preset-id="math_cubic" type="button">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Mở Bài Học Này</span>
+              </button>
+              <button class="preview-preset-tts-btn min-h-[48px] px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-tertiary font-label-md text-label-md flex items-center gap-1.5" data-preset-id="math_cubic" type="button">
+                <span class="material-symbols-outlined text-[20px]">record_voice_over</span>
+                <span>Nghe thử</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Học liệu 4: Vật lý Mạch điện -->
+          <div class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col justify-between gap-4 border border-surface-container-high hover:border-primary transition-colors">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded bg-primary-container/20 text-primary font-label-sm text-label-sm font-bold">VẬT LÝ &amp; ĐIỆN TỬ • BÀI HỌC #4</span>
+                <span class="font-mono text-label-sm text-tertiary">Định luật Ôm • I = 1,2A</span>
+              </div>
+              <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Sơ đồ Mạch điện Một chiều Khép kín</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                Mô phỏng sơ đồ mạch điện Vật lý THPT: Nguồn điện một chiều E = 12V, Khóa K đóng, Điện trở hạn dòng R₁ = 4Ω, Bóng đèn sợi đốt Đ₁ (6V-6W) và Ampe kế mắc nối tiếp. Rung phản hồi theo từng linh kiện.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Nguồn Pin 12V</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Khóa K (Đóng)</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Điện trở R₁ = 4Ω</span>
+                <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm font-mono text-on-surface">Đèn 6V-6W &amp; Ampe kế</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button class="load-preset-btn flex-1 min-h-[48px] rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110" data-preset-id="physics_circuit" type="button">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Mở Bài Học Này</span>
+              </button>
+              <button class="preview-preset-tts-btn min-h-[48px] px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-tertiary font-label-md text-label-md flex items-center gap-1.5" data-preset-id="physics_circuit" type="button">
+                <span class="material-symbols-outlined text-[20px]">record_voice_over</span>
+                <span>Nghe thử</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Trình Tạo Bài học Mới cho Giáo viên -->
+        <section class="bg-surface-container rounded-xl p-6 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-secondary text-[24px]">upload_file</span>
+              <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Trình Tạo Bài Học Mới Cho Giáo Viên</h3>
+            </div>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">
+              Tải lên bất kỳ ảnh bản đồ, hình học hoặc sơ đồ sinh học nào. Hệ thống tự động chạy bộ lọc Sobel tách biên nhị phân (kích rung 50ms) và quy đổi độ sáng sang cao độ âm thanh.
+            </p>
+            <label class="w-full min-h-[110px] rounded-xl border-2 border-dashed border-primary/50 hover:border-secondary bg-surface-container-lowest flex flex-col items-center justify-center gap-2 p-4 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-primary text-[32px]">add_photo_alternate</span>
+              <span class="font-label-md text-label-md text-on-surface font-bold">Chọn file ảnh Bản đồ / Đồ thị (.PNG, .JPG, .WEBP)</span>
+              <span class="font-label-sm text-label-sm text-on-surface-variant">Tự động sinh lớp Biên Sobel &amp; mở ngay trên Bàn làm việc</span>
+              <input accept="image/*" class="hidden" id="customMapFileInput" type="file"/>
+            </label>
+          </div>
+
+          <form class="lg:col-span-7 bg-surface-container-low rounded-xl p-5 flex flex-col gap-4" id="addCustomPoiForm">
+            <span class="font-label-md text-label-md font-bold text-tertiary uppercase">Gắn thêm Điểm mốc Thuyết minh (POI) vào Bài học hiện tại</span>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input class="sm:col-span-2 h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface text-sm" id="customPoiName" placeholder="Tên địa danh / Điểm mốc (VD: Đỉnh núi Ba Vì)" required type="text"/>
+              <input class="h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface text-sm font-mono" id="customPoiValue" placeholder="Giá trị (1.296 m)" type="text"/>
+              <div class="grid grid-cols-2 gap-2">
+                <input class="h-11 px-2.5 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface text-sm font-mono" id="customPoiX" max="210" min="0" placeholder="X (mm)" type="number" value="105"/>
+                <input class="h-11 px-2.5 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface text-sm font-mono" id="customPoiY" max="297" min="0" placeholder="Y (mm)" type="number" value="148"/>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input class="flex-1 h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface text-sm" id="customPoiDesc" placeholder="Lời giảng phát qua giọng đọc AI khi học sinh giữ ngón tay 1,2 giây..." required type="text"/>
+              <button class="h-11 px-5 rounded-lg bg-tertiary text-on-tertiary font-label-md text-label-md font-bold flex items-center justify-center gap-2 whitespace-nowrap" type="submit">
+                <span class="material-symbols-outlined text-[18px]">add_location_alt</span>
+                <span>Thêm Điểm Mốc</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- =====================================================================
+           MÀN HÌNH 5: CÀI ĐẶT & HỒ SƠ KỸ THUẬT (settings)
+           ===================================================================== -->
+      <div class="spa-view hidden flex flex-col w-full gap-6 pt-4" id="view-settings">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Cột Trái 5 Cột: Giọng đọc AI, Dwell-Time & Âm thanh -->
+          <div class="lg:col-span-5 flex flex-col gap-6">
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-tertiary/20 flex items-center justify-center text-tertiary">
+                  <span class="material-symbols-outlined text-[22px]">record_voice_over</span>
+                </div>
+                <div>
+                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Cấu Hình Giọng Đọc AI (TTS) &amp; Thời Gian Giữ</h2>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant"> Tuỳ chỉnh giọng thuyết minh và thời gian giữ ngón tay kích hoạt đọc</p>
+                </div>
+              </div>
+
+              <div class="space-y-4 pt-2">
+                <div class="flex flex-col gap-1.5">
+                  <label class="font-label-sm text-label-sm text-on-surface-variant uppercase" for="settingsLangSelect">Ngôn Ngữ Thuyết Minh Mặc Định</label>
+                  <select class="h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface font-body-sm" id="settingsLangSelect">
+                    <option value="vi-VN">Tiếng Việt (vi-VN) — Khuyên dùng cho học sinh Việt Nam</option>
+                    <option value="en-US">Tiếng Anh (en-US) — Chế độ Song ngữ STEM</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label class="font-label-sm text-label-sm text-on-surface-variant uppercase" for="settingsVoiceSelect">Giọng Đọc Trong Hệ Thống</label>
+                  <select class="h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface font-body-sm" id="settingsVoiceSelect">
+                    <option value="">Tự động chọn giọng chuẩn (Tiếng Việt / Tiếng Anh)</option>
+                  </select>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold" for="settingsSpeechRate">Tốc Độ Giọng Đọc</label>
+                    <span class="font-mono text-label-sm text-primary" id="settingsSpeechRateVal">1.05x</span>
+                  </div>
+                  <input class="w-full h-2.5 rounded-lg bg-surface-container-highest accent-primary cursor-pointer" id="settingsSpeechRate" max="1.5" min="0.8" step="0.05" type="range" value="1.05"/>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold" for="settingsDwellTime">Thời Gian Giữ Ngón Tay Để Đọc (Dwell-Time)</label>
+                    <span class="font-mono text-label-sm text-secondary font-bold" id="settingsDwellTimeVal">1.2 giây</span>
+                  </div>
+                  <input class="w-full h-2.5 rounded-lg bg-surface-container-highest accent-secondary cursor-pointer" id="settingsDwellTime" max="2.5" min="0.5" step="0.1" type="range" value="1.2"/>
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+                  <span class="material-symbols-outlined text-[22px]">equalizer</span>
+                </div>
+                <div>
+                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Cấu Hình Âm Thanh &amp; Bảo Vệ Mô-tơ</h2>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant">Bộ phát sóng âm Web Audio &amp; giới hạn áp mô-tơ rung đồng xu 3V</p>
+                </div>
+              </div>
+
+              <div class="space-y-4 pt-2">
+                <div class="flex flex-col gap-1.5">
+                  <label class="font-label-sm text-label-sm text-on-surface-variant uppercase" for="settingsWaveformSelect">Dạng Sóng Âm Thanh Không Gian</label>
+                  <select class="h-11 px-3 rounded-lg bg-surface-container-lowest border border-surface-container-highest text-on-surface font-body-sm" id="settingsWaveformSelect">
+                    <option value="sine">Sóng Hình Sin (Sine — Êm dịu, chuẩn định vị địa hình)</option>
+                    <option value="triangle">Sóng Tam Giác (Triangle — Rõ nét cho đồ thị Toán học)</option>
+                    <option value="sawtooth">Sóng Răng Cưa (Sawtooth — Tương phản cao cho sơ đồ mạch)</option>
+                  </select>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold" for="settingsVoltageClamp">Ngưỡng Giới Hạn Áp Bảo Vệ Mô-tơ 3V</label>
+                    <span class="font-mono text-label-sm text-tertiary font-bold" id="settingsVoltageClampVal">3.10 V</span>
+                  </div>
+                  <input class="w-full h-2.5 rounded-lg bg-surface-container-highest accent-tertiary cursor-pointer" id="settingsVoltageClamp" max="3.3" min="2.6" step="0.05" type="range" value="3.1"/>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Cột Phải 7 Cột: Bảng BOM 103.000 VNĐ & Mã nạp Arduino Nano V3 -->
+          <div class="lg:col-span-7 flex flex-col gap-6">
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Bóc Tách Chi Phí Phần Cứng (BOM Chuẩn 103.000 VNĐ)</h2>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant">Thiết kế tối ưu chi phí để mọi trường học và học sinh khiếm thị đều tiếp cận được</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-lg bg-tertiary/20 text-tertiary font-mono font-bold text-label-md">TỔNG CỘNG: 103.000 VNĐ</span>
+              </div>
+
+              <div class="overflow-x-auto rounded-lg border border-surface-container-highest">
+                <table class="w-full text-left border-collapse font-body-sm text-body-sm">
+                  <thead class="bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm uppercase">
+                    <tr>
+                      <th class="p-3">Linh kiện Phần cứng</th>
+                      <th class="p-3">Thông số Kỹ thuật &amp; Vai trò</th>
+                      <th class="p-3 text-right">Đơn giá (VNĐ)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-surface-container-highest">
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">1. Vi điều khiển Arduino Nano V3</td>
+                      <td class="p-3 text-on-surface-variant">ATmega328P + CH340 USB-Serial (115200bps, băm xung PWM chân D9)</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">55.000 đ</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">2. Mô-tơ rung đồng xu (Coin Motor)</td>
+                      <td class="p-3 text-on-surface-variant">ERM 1027 đường kính 10mm, dày 2.7mm, áp định mức 3.0V DC, 240Hz</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">15.000 đ</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">3. Tầng đệm Transistor &amp; Bảo vệ</td>
+                      <td class="p-3 text-on-surface-variant">Transistor NPN 2N2222 + Điện trở 220Ω + Diode chống dòng ngược 1N4007</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">5.000 đ</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">4. Nắp đeo ngón tay định vị quang học</td>
+                      <td class="p-3 text-on-surface-variant">Nắp silicone gắn mô-tơ rung + Đánh dấu màu Vàng/Cam tương phản HSV</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">8.000 đ</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">5. Cáp truyền dữ liệu USB bọc dù</td>
+                      <td class="p-3 text-on-surface-variant">Cáp USB chống nhiễu dài 1.5m cấp nguồn và truyền lệnh Serial</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">15.000 đ</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-semibold text-on-surface">6. Khung định vị Bản đồ A4 gờ nổi</td>
+                      <td class="p-3 text-on-surface-variant">Bìa cứng A4 (210×297mm) + 4 góc định vị C1..C4 phủ keo nến xúc giác</td>
+                      <td class="p-3 text-right font-mono text-primary font-bold">5.000 đ</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Mã Nguồn Nạp Mạch Arduino Nano V3 (`touchaudio_nano_v24.ino`)</h2>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant">Sao chép và nạp trực tiếp qua Arduino IDE (Baudrate 115200, Chân PWM D9)</p>
+                </div>
+                <button class="h-10 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center gap-2 hover:brightness-110" id="copyArduinoCodeBtn" type="button">
+                  <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                  <span>Sao chép Mã nạp Arduino (.ino)</span>
+                </button>
+              </div>
+              <pre class="w-full max-h-72 overflow-y-auto rounded-xl bg-surface-container-lowest p-4 font-mono text-xs text-primary leading-relaxed border border-surface-container-highest select-all" id="arduinoCodeBlock">// TouchAudio Map v2.4 - Firmware Arduino Nano V3 (THPT Thạch Thất)
+const int HAPTIC_PIN = 9;     // Chân D9 -> Trở 220Ω -> Base 2N2222 -> Mô-tơ 3V
+const int MAX_SAFE_PWM = 168; // Giới hạn áp đỉnh <= 3.2V trên đường nguồn 5V
+String inputBuffer = "";
+unsigned long motorOffTime = 0;
+bool motorActive = false;
+
+void setup() {
+  pinMode(HAPTIC_PIN, OUTPUT);
+  Serial.begin(115200);
+  analogWrite(HAPTIC_PIN, 120); delay(60); analogWrite(HAPTIC_PIN, 0);
+  Serial.println("KHỞI_TẠO: Mạch TouchAudio Nano V3 Sẵn sàng");
+}
+
+void loop() {
+  if (motorActive && millis() >= motorOffTime) {
+    analogWrite(HAPTIC_PIN, 0);
+    motorActive = false;
+  }
+  while (Serial.available() > 0) {
+    char c = (char)Serial.read();
+    if (c == '\n') {
+      int pwm = 150, dur = 50;
+      int pIdx = inputBuffer.indexOf("PWM:");
+      int dIdx = inputBuffer.indexOf("DUR:");
+      if (pIdx != -1) pwm = inputBuffer.substring(pIdx + 4).toInt();
+      if (dIdx != -1) dur = inputBuffer.substring(dIdx + 4).toInt();
+      pwm = constrain(pwm, 0, MAX_SAFE_PWM);
+      analogWrite(HAPTIC_PIN, pwm);
+      motorOffTime = millis() + dur;
+      motorActive = true;
+      Serial.println("PHẢN_HỒI &lt;HAPTIC_OK&gt; Áp ra: 3.10V");
+      inputBuffer = "";
+    } else if (c != '\r') inputBuffer += c;
+  }
+}</pre>
+            </section>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Các Module JavaScript chia nhỏ dễ chỉnh sửa -->
+  <script src="js/presets.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio-tts.js"></script>
+  <script src="js/serial-haptic.js"></script>
+  <script src="js/map-layers.js"></script>
+  <script src="js/webcam-tracker.js"></script>
+  <script src="js/telemetry-charts.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
