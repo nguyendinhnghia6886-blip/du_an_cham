@@ -136,87 +136,70 @@
     return candidates.sort((a, b) => score(b) - score(a))[0];
   }
 
-  // ---------- Dự phòng: giọng tiếng Việt online (khi máy không cài giọng Việt) ----------
-  // Chrome trên Linux/một số máy Windows không có giọng vi-VN -> dùng TTS online của Google Dịch.
-  let onlineAudio = null;
-  let onlineQueue = [];
+  // ---------- Dự phòng: file giọng đọc tiếng Việt thu sẵn (audio/vi/*.mp3) ----------
+  // Chrome trên Linux (và một số máy) không có giọng vi-VN. Các câu thuyết minh cố định được
+  // thu sẵn thành MP3 bằng `node tools/gen-tts-audio.mjs` -> chạy được cả khi KHÔNG có Internet.
+  // Hàm chia câu & băm (hash) phải giống hệt trong tools/gen-tts-audio.mjs.
+  const ttsShared = window.TouchAudioTtsShared;
+  const manifest = window.TouchAudioTtsManifest || {};
 
-  function splitTextForOnlineTts(text, maxLen = 180) {
-    const parts = [];
-    const sentences = text.match(/[^.!?;,]+[.!?;,]*/g) || [text];
-    let current = '';
-    sentences.forEach(s => {
-      s = s.trim();
-      if (!s) return;
-      if ((current + ' ' + s).trim().length <= maxLen) {
-        current = (current + ' ' + s).trim();
-      } else {
-        if (current) parts.push(current);
-        // Câu quá dài -> cắt theo khoảng trắng
-        while (s.length > maxLen) {
-          let cut = s.lastIndexOf(' ', maxLen);
-          if (cut <= 0) cut = maxLen;
-          parts.push(s.slice(0, cut));
-          s = s.slice(cut).trim();
-        }
-        current = s;
-      }
-    });
-    if (current) parts.push(current);
-    return parts;
-  }
+  let clipAudio = null;
+  let clipQueue = [];
 
-  function stopOnlineTts() {
-    onlineQueue = [];
-    if (onlineAudio) {
-      onlineAudio.onended = null;
-      onlineAudio.onerror = null;
-      onlineAudio.pause();
-      onlineAudio = null;
+  function stopClips() {
+    clipQueue = [];
+    if (clipAudio) {
+      clipAudio.onended = null;
+      clipAudio.onerror = null;
+      clipAudio.pause();
+      clipAudio = null;
     }
   }
 
-  function speakOnline(text, targetLang, onDone) {
-    stopOnlineTts();
-    const tl = targetLang.split('-')[0].toLowerCase();
-    onlineQueue = splitTextForOnlineTts(text);
+  // Trả về danh sách {sentence, url|null} cho từng câu của đoạn văn
+  function resolveClips(text) {
+    return ttsShared.splitSentences(text).map(sentence => {
+      const key = ttsShared.hashText(sentence);
+      return { sentence, url: manifest[key] ? `audio/vi/${key}.mp3` : null };
+    });
+  }
 
+  function playClips(clips, onDone) {
+    stopClips();
+    clipQueue = clips.slice();
+    let missing = 0;
     const playNext = () => {
-      if (!onlineQueue.length) {
-        onlineAudio = null;
-        onDone(true);
+      if (!clipQueue.length) {
+        clipAudio = null;
+        onDone(missing);
         return;
       }
-      const chunk = onlineQueue.shift();
-      const url =
-        'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' +
-        encodeURIComponent(tl) +
-        '&q=' +
-        encodeURIComponent(chunk);
-      const a = new Audio();
-      a.referrerPolicy = 'no-referrer';
+      const clip = clipQueue.shift();
+      if (!clip.url) {
+        missing++;
+        playNext();
+        return;
+      }
+      const a = new Audio(clip.url);
       a.playbackRate = Math.max(0.5, Math.min(2, state.ttsRate || 1.0));
       a.volume = Math.max(0, Math.min(1, state.masterVolume));
-      a.src = url;
       a.onended = playNext;
       a.onerror = () => {
-        onlineQueue = [];
-        onlineAudio = null;
-        onDone(false);
+        missing++;
+        playNext();
       };
-      onlineAudio = a;
+      clipAudio = a;
       a.play().catch(() => a.onerror && a.onerror());
     };
     playNext();
   }
-
-  let warnedNoVoice = false;
 
   function speakText(text, langOverride) {
     if (!text) return;
     state.lastTranscript = '“' + text + '”';
     const transcriptEl = document.getElementById('liveVoiceTranscript');
     if (transcriptEl) transcriptEl.textContent = state.lastTranscript;
+    if (state.audioMuted) return;
 
     const targetLang = langOverride || state.ttsLang || 'vi-VN';
     const serial = window.TouchAudioSerial;
@@ -224,34 +207,37 @@
     const showBadge = on => ttsBadge && ttsBadge.classList.toggle('hidden', !on);
 
     // Dừng mọi câu đang đọc dở
-    stopOnlineTts();
+    stopClips();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
     const voice = 'speechSynthesis' in window ? pickVoice(targetLang) : null;
 
     if (!voice) {
-      // Không có giọng đúng ngôn ngữ trên máy -> KHÔNG để giọng Anh đọc, chuyển sang giọng online
-      if (!warnedNoVoice && serial) {
-        warnedNoVoice = true;
-        serial.appendSerialLog(
-          `CẢNH_BÁO_TTS: Máy không có giọng ${targetLang}. Đang dùng giọng đọc online (cần Internet). ` +
-            'Gợi ý: dùng trình duyệt Microsoft Edge để có giọng HoaiMy/NamMinh ngoại tuyến.',
-          'text-secondary'
-        );
+      // Không có giọng đúng ngôn ngữ -> KHÔNG để giọng Anh đánh vần; phát file thu sẵn
+      const clips = targetLang.startsWith('vi') ? resolveClips(text) : [];
+      if (!clips.some(c => c.url)) {
+        if (serial) {
+          serial.appendSerialLog(
+            `CẢNH_BÁO_TTS: Máy không có giọng ${targetLang} và câu này chưa có file thu sẵn. ` +
+              'Hãy chạy "node tools/gen-tts-audio.mjs" hoặc dùng trình duyệt Microsoft Edge.',
+            'text-secondary'
+          );
+        }
+        return;
       }
       showBadge(true);
-      speakOnline(text, targetLang, ok => {
+      playClips(clips, missing => {
         showBadge(false);
-        if (!ok && serial) {
+        if (missing && serial) {
           serial.appendSerialLog(
-            'LỖI_TTS: Không phát được giọng đọc online (kiểm tra kết nối Internet).',
-            'text-error'
+            `CẢNH_BÁO_TTS: Bỏ qua ${missing} câu chưa có file thu sẵn (chạy lại tools/gen-tts-audio.mjs).`,
+            'text-secondary'
           );
         }
       });
       if (serial) {
         serial.appendSerialLog(
-          'GIỌNG_ĐỌC_AI (online) >> [' + targetLang + '] "' + text.slice(0, 58) + '..."',
+          'GIỌNG_ĐỌC_AI (thu sẵn) >> [' + targetLang + '] "' + text.slice(0, 58) + '..."',
           'text-tertiary'
         );
       }

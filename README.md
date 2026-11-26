@@ -35,6 +35,7 @@ touchaudio-map/
 - **Muốn sửa tên bài học, tọa độ điểm mốc hoặc lời thuyết minh giọng đọc AI**: Mở file [`js/presets.js`](./js/presets.js).
 - **Muốn đổi màu sắc chủ đạo hoặc cỡ chữ**: Mở file [`css/tailwind.config.js`](./css/tailwind.config.js) hoặc [`css/styles.css`](./css/styles.css).
 - **Muốn chỉnh tần số âm thanh (440Hz – 880Hz) hoặc giọng đọc Tiếng Việt**: Mở file [`js/audio-tts.js`](./js/audio-tts.js).
+- **Sau khi sửa lời thuyết minh trong `presets.js`**: chạy `node tools/gen-tts-audio.mjs` (cần Internet) để tạo lại file giọng đọc tiếng Việt trong `audio/vi/`. Các file này được dùng khi trình duyệt không có giọng vi-VN (ví dụ Chrome trên Linux); trên Microsoft Edge ứng dụng dùng giọng HoaiMy/NamMinh có sẵn.
 - **Muốn chỉnh lệnh truyền USB Serial hoặc xung PWM mô-tơ rung**: Mở file [`js/serial-haptic.js`](./js/serial-haptic.js) và [`firmware/touchaudio_nano_v24.ino`](./firmware/touchaudio_nano_v24.ino).
 - **Muốn chỉnh thuật toán tách biên bản đồ hoặc vẽ hình**: Mở file [`js/map-layers.js`](./js/map-layers.js).
 
