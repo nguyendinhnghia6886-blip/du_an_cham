@@ -391,9 +391,10 @@
       opt.textContent = `${v.name} (${v.lang})`;
       select.appendChild(opt);
     });
-    select.addEventListener('change', e => {
+    select.value = state.ttsVoiceURI || '';
+    select.onchange = e => {
       state.ttsVoiceURI = e.target.value;
-    });
+    };
   }
 
   function initEventListeners() {
