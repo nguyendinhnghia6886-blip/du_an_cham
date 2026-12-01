@@ -4,9 +4,12 @@
  * ============================================================================
  */
 
+// Số tờ in (mã góc) ứng với từng bài. Tờ 5: một tỉnh phóng to (tỉnh đang chọn trong app).
+window.TouchAudioSheets = { himalaya: 0, vietnam: 1, math_cubic: 2, physics_circuit: 3, vn63: 4, vn63_province: 5 };
+
 window.TouchAudioState = {
   activeView: 'live-workspace-and-camera',
-  activePresetId: 'himalaya',
+  activePresetId: 'vn63',
   customImage: null,
   trackingMode: 'simulation', // 'simulation' | 'webcam'
   alignCornersMode: false,
@@ -54,6 +57,7 @@ window.TouchAudioState = {
 
   // Theo dõi cắt đường biên
   onBoundary: false,
+  edgeKind: null,
   lastBoundaryPulseMs: 0,
   boundaryCrossCount: 0,
   poiDwellCount: 0,
@@ -71,7 +75,7 @@ window.TouchAudioState = {
   ttsLang: 'vi-VN',
   ttsRate: 1.05,
   ttsVoiceURI: '',
-  lastTranscript: '“Đỉnh Everest, nóc nhà thế giới cao 8.848 mét. Địa hình chóp sừng dốc đứng 47 độ, tần số âm thanh đạt cực đại 880 Hz và nhịp rung cảnh báo kép.”',
+  lastTranscript: 'Chạm vào bản đồ và giữ 1,2 giây để nghe tên tỉnh hoặc đảo.',
 
   // Xúc giác & Web Serial
   hapticBaselinePct: 85,

@@ -17,44 +17,56 @@
 </head>
 <body>
 <form onsubmit="return false">
-  <label>Tờ số <select id="no"></select></label>
+  <strong id="noText"></strong>
   <label>Bản đồ <select id="src"></select></label>
+  <label id="provLabel">Tỉnh <select id="prov"><option value="">Cả nước</option></select></label>
   <label>hoặc ảnh <input type="file" id="file" accept="image/*"></label>
   <button type="button" onclick="print()">In (A4 dọc, tỉ lệ 100%)</button>
   <span>Sau khi in, đo thử: cạnh mỗi mã đen phải đúng 18 mm.</span>
 </form>
-<div id="sheet"><canvas id="map" width="1280" height="1810"></canvas><svg id="marks" viewBox="0 0 210 297"></svg></div>
+<div id="sheet"><canvas id="map" width="1680" height="2376"></canvas><svg id="marks" viewBox="0 0 210 297"></svg></div>
 <script src="js/presets.js"></script>
+<script src="js/vn-map-data.js"></script>
+<script src="js/vn-map.js"></script>
 <script src="js/state.js"></script>
 <script src="js/map-layers.js"></script>
 <script src="js/homography.js"></script>
 <script src="js/marker-detector.js"></script>
 <script>
-  const MK = TouchAudioMarkers, no = document.getElementById('no'), src = document.getElementById('src');
+  const MK = TouchAudioMarkers, VN = TouchAudioVnMap, prov = document.getElementById('prov'), src = document.getElementById('src');
   const map = document.getElementById('map'), ctx = map.getContext('2d');
-  for (let i = 0; i < MK.CODES.length / 4; i++) no.add(new Option(i, i));
   src.add(new Option('(không có bản đồ)', ''));
   Object.values(TouchAudioPresets).forEach(p => src.add(new Option(p.title, p.id)));
-  src.selectedIndex = 1;
+  VN.list.forEach(p => prov.add(new Option(p.name, p.id)));
+  const q = new URLSearchParams(location.search);
+  src.value = TouchAudioPresets[q.get('map')] ? q.get('map') : 'vn63';
+  prov.value = VN.list.some(p => p.id === q.get('province')) ? q.get('province') : '';
+  let custom = false;
+  // Số tờ gắn liền với bản đồ để app tự mở đúng bài; ảnh riêng / giấy trắng dùng tờ 6 (không tự mở bài nào)
+  const sheetNo = () => custom || !src.value ? 6 : TouchAudioSheets[src.value === 'vn63' && prov.value ? 'vn63_province' : src.value];
 
   function drawMarks() {
     let s = '';
+    const n = sheetNo();
+    document.getElementById('noText').textContent = `Tờ ${n}`;
     for (let c = 0; c < 4; c++) {
       const [x, y] = MK.ORIGINS_MM[c], k = MK.SIZE_MM / MK.CELLS, q = k * 1.2, S = MK.SIZE_MM + 2 * q;
       s += `<rect x="${x - q}" y="${y - q}" width="${S}" height="${S}" fill="#fff"/>`;
       let d = '';
       for (let cy = 0; cy < MK.CELLS; cy++) for (let cx = 0; cx < MK.CELLS; cx++)
-        if (MK.isBlackCell(no.value * 4 + c, cx, cy)) d += `M${x + cx * k} ${y + cy * k}h${k}v${k}h${-k}z`;
+        if (MK.isBlackCell(n * 4 + c, cx, cy)) d += `M${x + cx * k} ${y + cy * k}h${k}v${k}h${-k}z`;
       s += `<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`;
     }
-    s += `<text x="105" y="291" font-size="4" text-anchor="middle">Tờ ${no.value} — mép dưới: tay đưa vào từ phía này</text>`;
+    s += `<text x="105" y="291" font-size="4" text-anchor="middle">Tờ ${n} — mép dưới: tay đưa vào từ phía này</text>`;
     document.getElementById('marks').innerHTML = s;
   }
   function clear() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, map.width, map.height); }
   // Cùng cách trải 640x360 -> 210x297 mm như ứng dụng, để vị trí trên giấy khớp vị trí rung
   function drawPreset() {
     clear();
+    document.getElementById('provLabel').hidden = src.value !== 'vn63';
     if (!src.value) return;
+    if (src.value === 'vn63') { VN.setProvince(prov.value); VN.drawTo(ctx, map.width, map.height); return; }
     TouchAudioMap.buildPresetLayers(src.value);
     const { binaryCanvas, binaryCtx, MAP_W, MAP_H } = TouchAudioCanvases;
     const im = binaryCtx.getImageData(0, 0, MAP_W, MAP_H), d = im.data;
@@ -62,15 +74,15 @@
     binaryCtx.putImageData(im, 0, 0);
     ctx.drawImage(binaryCanvas, 0, 0, map.width, map.height);
   }
-  no.onchange = drawMarks;
-  src.onchange = drawPreset;
+  const refresh = () => { custom = false; drawPreset(); drawMarks(); };
+  src.onchange = prov.onchange = refresh;
   document.getElementById('file').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     const img = new Image();
-    img.onload = () => { clear(); ctx.drawImage(img, 0, 0, map.width, map.height); URL.revokeObjectURL(img.src); };
+    img.onload = () => { custom = true; drawMarks(); clear(); ctx.drawImage(img, 0, 0, map.width, map.height); URL.revokeObjectURL(img.src); };
     img.src = URL.createObjectURL(f);
   };
-  drawMarks(); drawPreset();
+  refresh();
 </script>
 </body>
 </html>

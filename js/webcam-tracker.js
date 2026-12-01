@@ -95,6 +95,7 @@
     const t = state.tracking;
     const s = MK.solveSheet(MK.detect(rgba, canvas.width, canvas.height));
     if (s) {
+      const changed = s.sheet !== t.sheet;
       toMm = s.toMm;
       Object.assign(t, { source: 'markers', sheet: s.sheet, count: s.count, rmsMm: s.rmsMm });
       const inv = HG.invert(toMm);
@@ -103,6 +104,7 @@
         Object.assign(c, frameToView(p.x, p.y));
       });
       if (window.TouchAudioUpdateCorners) window.TouchAudioUpdateCorners();
+      if (changed && window.TouchAudioSheetChanged) window.TouchAudioSheetChanged(s.sheet);
     } else if (t.source === 'markers') {
       t.source = 'held';
     }

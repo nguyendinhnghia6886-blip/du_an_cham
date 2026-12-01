@@ -22,7 +22,7 @@ const MANIFEST = path.join(ROOT, 'js', 'tts-manifest.js');
 const sandbox = { window: {}, TextEncoder };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const f of ['js/tts-shared.js', 'js/presets.js']) {
+for (const f of ['js/tts-shared.js', 'js/presets.js', 'js/vn-map-data.js', 'js/vn-map.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
 }
 const PRESETS = sandbox.window.TouchAudioPresets;
@@ -30,7 +30,9 @@ const { splitSentences, hashText, normalize } = sandbox.window.TouchAudioTtsShar
 
 // ---- Thu thập mọi đoạn văn tiếng Việt mà ứng dụng có thể đọc (xem các lệnh speakText trong js/main.js) ----
 const texts = ['Đã chuyển sang giọng đọc Tiếng Việt.'];
+texts.push(...sandbox.window.TouchAudioVnMap.speech());
 for (const p of Object.values(PRESETS)) {
+  if (p.a4) continue; // bản đồ 63 tỉnh đã liệt kê ở trên
   if (p.summary_vi) texts.push(p.summary_vi);
   const pois = p.pois || [];
   if (pois[0]) texts.push(`Đã nạp học liệu: ${p.title}. ${pois[0].description_vi}`);

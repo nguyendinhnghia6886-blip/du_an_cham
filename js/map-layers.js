@@ -29,6 +29,13 @@
     grayCtx.fillStyle = '#101010';
     grayCtx.fillRect(0, 0, MAP_W, MAP_H);
 
+    if (preset.a4) {
+      // Bản đồ 63 tỉnh tra cứu bằng hình học; các lớp này chỉ để xem ở trang Phân tích
+      window.TouchAudioVnMap.drawTo(rgbCtx, MAP_W, MAP_H);
+      computeSobelAndGrayscaleFromRgb();
+      return;
+    }
+
     if (state.customImage && presetId === 'custom') {
       rgbCtx.drawImage(state.customImage, 0, 0, MAP_W, MAP_H);
       computeSobelAndGrayscaleFromRgb();
@@ -365,10 +372,18 @@
   function renderWorkspaceCanvas() {
     const canvas = document.getElementById('workspaceMapCanvas');
     if (!canvas) return;
+    const preset = PRESETS[state.activePresetId] || PRESETS.himalaya;
+    // Bản đồ A4 dọc hiện đúng tỉ lệ; chế độ camera và các bài khác giữ khung 16:9
+    const tall = !!preset.a4 && state.trackingMode === 'simulation';
+    const vp = document.getElementById('mapViewport');
+    if (vp && vp.style.aspectRatio !== (tall ? '210 / 297' : '16 / 9')) {
+      vp.style.aspectRatio = tall ? '210 / 297' : '16 / 9';
+      canvas.width = tall ? 1050 : 640;
+      canvas.height = tall ? 1485 : 360;
+    }
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const preset = PRESETS[state.activePresetId] || PRESETS.himalaya;
     const bgDiv = document.getElementById('mapBgImage');
     if (bgDiv) {
       if (preset.bgUrl && state.trackingMode === 'simulation') {
@@ -381,7 +396,8 @@
     }
 
     if (state.trackingMode === 'simulation') {
-      ctx.drawImage(rgbCanvas, 0, 0, canvas.width, canvas.height);
+      if (tall) window.TouchAudioVnMap.drawTo(ctx, canvas.width, canvas.height);
+      else ctx.drawImage(rgbCanvas, 0, 0, canvas.width, canvas.height);
     }
 
     // Ở chế độ camera, điểm mốc và vết được chiếu phối cảnh lên đúng tờ giấy trong hình
@@ -421,7 +437,7 @@
       ctx.restore();
     }
 
-    preset.pois.forEach(poi => {
+    if (!preset.a4) preset.pois.forEach(poi => {
       const { px, py } = toCanvas(poi.x_mm, poi.y_mm);
       const edge = toCanvas(poi.x_mm + poi.radius_mm, poi.y_mm);
       const pr = Math.hypot(edge.px - px, edge.py - py);

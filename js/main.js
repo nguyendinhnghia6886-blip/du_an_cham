@@ -41,25 +41,36 @@
 
     const binPixel = binaryCtx.getImageData(cx, cy, 1, 1).data;
     const grayPixel = grayCtx.getImageData(cx, cy, 1, 1).data;
-    const isEdge = binPixel[0] > 200;
-    const grayVal = grayPixel[0];
+    const preset = PRESETS[state.activePresetId] || PRESETS.himalaya;
+    const vn = preset.a4 ? window.TouchAudioVnMap : null;
+    const edgeKind = vn
+      ? vn.edgeAlong(state.prevX_mm, state.prevY_mm, clampedX, clampedY)
+      : binPixel[0] > 200 ? 'line' : null;
+    const isEdge = !!edgeKind;
+    const grayVal = vn ? Math.max(0, vn.levelAt(clampedX, clampedY)) * 63 : grayPixel[0];
 
     const now = performance.now();
-    if (isEdge && !state.onBoundary && now - state.lastBoundaryPulseMs > 180) {
+    const strongEdge = edgeKind === 'national' || edgeKind === 'gulf';
+    // Rung khi vừa chạm đường, hoặc khi từ ranh giới tỉnh sang biên giới quốc gia
+    if (isEdge && (!state.onBoundary || (strongEdge && state.edgeKind !== edgeKind)) && now - state.lastBoundaryPulseMs > 180) {
       state.onBoundary = true;
+      state.edgeKind = edgeKind;
       state.lastBoundaryPulseMs = now;
       state.boundaryCrossCount++;
-      serial.sendSerialCommand(88, 50, 'CLICK');
+      if (strongEdge) serial.sendSerialCommand(100, 160, 'DOUBLE');
+      else serial.sendSerialCommand(88, 50, 'CLICK');
       if (state.binauralChimeSync) {
         audio.playShortPulseTone(720, 'triangle', 0.045, state.currentPan);
       }
-    } else if (!isEdge) {
+    }
+    // Xét đúng điểm hiện tại: vừa băng qua một đường mà đã rời nó thì đường kế tiếp vẫn phải rung
+    if (!(vn ? vn.edgeAlong(clampedX, clampedY, clampedX, clampedY) : isEdge)) {
       state.onBoundary = false;
+      state.edgeKind = null;
     }
 
-    const preset = PRESETS[state.activePresetId] || PRESETS.himalaya;
-    let matchedPoi = null;
-    for (const poi of preset.pois) {
+    let matchedPoi = vn ? vn.poiAt(clampedX, clampedY) : null;
+    if (!vn) for (const poi of preset.pois) {
       const d = Math.hypot(clampedX - poi.x_mm, clampedY - poi.y_mm);
       if (d <= poi.radius_mm) {
         matchedPoi = poi;
@@ -82,7 +93,7 @@
       state.dwellTriggeredForId = null;
     }
 
-    const normElev = matchedPoi ? matchedPoi.elevationNorm : grayVal / 255;
+    const normElev = matchedPoi && matchedPoi.elevationNorm != null ? matchedPoi.elevationNorm : grayVal / 255;
     state.currentFreqHz = Math.round(
       state.baseFreqHz + normElev * (state.ceilFreqHz - state.baseFreqHz)
     );
@@ -251,7 +262,7 @@
             ? state.hoveredPoi.description_vi
             : state.hoveredPoi.description_en;
           audio.speakText(text, state.ttsLang);
-          serial.sendSerialCommand(state.hoveredPoi.pwm || 85, 180, 'DOUBLE');
+          serial.sendSerialCommand(state.hoveredPoi.pwm || 85, 180, state.hoveredPoi.dwellPattern || 'DOUBLE');
         }
       } else if (dwellCircle) {
         dwellCircle.style.strokeDashoffset = '226';
@@ -336,6 +347,34 @@
     }
   }
 
+  // Trang in luôn mở đúng bản đồ đang xem
+  function updatePrintLink() {
+    const p = window.TouchAudioVnMap.province;
+    const q = `print-sheet.html?map=${state.activePresetId}` + (state.activePresetId === 'vn63' && p ? `&province=${p.id}` : '');
+    document.querySelectorAll('.print-sheet-link').forEach(a => a.setAttribute('href', q));
+  }
+
+  function selectProvince(id) {
+    window.TouchAudioVnMap.setProvince(id);
+    const sel = document.getElementById('vnProvinceSelect');
+    if (sel) sel.value = id || '';
+    loadCurriculumPreset('vn63');
+  }
+
+  // Camera thấy tờ giấy khác -> tự mở đúng bài. Tờ 5 không cho biết là tỉnh nào nên giữ tỉnh đang chọn.
+  window.TouchAudioSheetChanged = function (sheet) {
+    const S = window.TouchAudioSheets;
+    const key = Object.keys(S).find(k => S[k] === sheet);
+    if (key === 'vn63') {
+      if (state.activePresetId !== 'vn63' || window.TouchAudioVnMap.province) selectProvince(null);
+    } else if (key === 'vn63_province') {
+      if (!window.TouchAudioVnMap.province) {
+        serial.appendSerialLog('TỜ_TỈNH: Hãy chọn tỉnh đã in trong ô "Phóng to tỉnh".', 'text-secondary');
+        audio.playShortPulseTone(240, 'sine', 0.2);
+      } else if (state.activePresetId !== 'vn63') loadCurriculumPreset('vn63');
+    } else if (key && state.activePresetId !== key) loadCurriculumPreset(key);
+  };
+
   function loadCurriculumPreset(presetId) {
     const preset = PRESETS[presetId];
     if (!preset) return;
@@ -346,7 +385,16 @@
 
     mapMod.buildPresetLayers(presetId);
 
-    if (preset.pois && preset.pois.length > 0) {
+    const vnControls = document.getElementById('vnControls');
+    if (vnControls) vnControls.classList.toggle('hidden', !preset.a4);
+    updatePrintLink();
+    state.hoveredPoi = null;
+    state.onBoundary = false;
+    state.edgeKind = null;
+
+    if (preset.a4) {
+      audio.speakText(`${preset.title}.`, 'vi-VN');
+    } else if (preset.pois && preset.pois.length > 0) {
       const firstPoi = preset.pois[0];
       state.x_mm = firstPoi.x_mm;
       state.y_mm = firstPoi.y_mm;
@@ -389,6 +437,7 @@
       if (el) {
         el.style.left = `${zoomed(c.u) * 100}%`;
         el.style.top = `${zoomed(c.v) * 100}%`;
+        el.style.whiteSpace = 'nowrap';
         el.style.right = 'auto';
         el.style.bottom = 'auto';
         el.style.transform = `translate(${idx % 2 ? '-100%' : '0'}, ${idx > 1 ? '-100%' : '0'})`;
@@ -545,6 +594,12 @@
         mapMod.renderWorkspaceCanvas();
         audio.playShortPulseTone(880, 'triangle', 0.12);
       });
+    }
+
+    const provinceSelect = document.getElementById('vnProvinceSelect');
+    if (provinceSelect) {
+      window.TouchAudioVnMap.list.forEach(p => provinceSelect.add(new Option(p.name, p.id)));
+      provinceSelect.addEventListener('change', () => selectProvince(provinceSelect.value));
     }
 
     const alignCornersBtn = document.getElementById('hudAlignCornersBtn');
@@ -1140,13 +1195,20 @@
   // ==================== 4. KHỞI CHẠY ỨNG DỤNG ====================
   window.addEventListener('DOMContentLoaded', () => {
     const initialTab = document.body.getAttribute('data-initial-view') || 'live-workspace-and-camera';
-    mapMod.buildPresetLayers('himalaya');
+    mapMod.buildPresetLayers('vn63');
+    mapMod.renderWorkspaceCanvas();
     initEventListeners();
     window.TouchAudioUpdateCorners = updateCornerMarkersDom;
     updateCornerMarkersDom();
     webcam.setStatus();
-    updateActivePoiCard(PRESETS.himalaya.pois[0], PRESETS.himalaya);
-    updateStylusPositionMm(113.4, 124.7);
+    updatePrintLink();
+    const openTitle = document.getElementById('activeSessionTitle');
+    if (openTitle) openTitle.textContent = PRESETS.vn63.title;
+    const hn = window.TouchAudioVnMap.toMm(window.TouchAudioVnMap.project([105.8, 21.0]));
+    state.x_mm = state.prevX_mm = hn[0];
+    state.y_mm = state.prevY_mm = hn[1];
+    updateStylusPositionMm(...hn);
+    state.dwellTriggeredForId = state.hoveredPoi && state.hoveredPoi.id; // không tự đọc khi vừa mở trang
     switchSpaView(initialTab);
     startMainLoop();
 

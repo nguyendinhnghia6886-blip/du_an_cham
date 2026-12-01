@@ -277,7 +277,14 @@
               </div>
             </div>
 
-            <p class="font-label-sm text-label-sm text-on-surface-variant">Bám tờ giấy: <strong class="text-on-surface" id="trackingStatus" role="status" aria-live="off">—</strong> • <a class="text-primary underline" href="print-sheet.html" target="_blank">In tờ bản đồ có mã góc</a></p>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">Bám tờ giấy: <strong class="text-on-surface" id="trackingStatus" role="status" aria-live="off">—</strong></p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2" id="vnControls">
+                <label class="font-label-md text-label-md text-on-surface" for="vnProvinceSelect">Phóng to tỉnh</label>
+                <select class="h-11 px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="vnProvinceSelect"><option value="">Cả nước</option></select>
+              </div>
+              <a class="print-sheet-link h-11 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center" href="print-sheet.html" target="_blank">In bản đồ này (A4)</a>
+            </div>
 
             <!-- 4 Nút Điều khiển Camera Nhanh -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
@@ -393,9 +400,7 @@
                   </div>
                   <span class="hidden font-label-sm text-label-sm text-secondary animate-pulse" id="ttsSpeakingBadge">ĐANG ĐỌC...</span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface italic" id="liveVoiceTranscript">
-                  “Đỉnh Everest, nóc nhà thế giới cao 8.848 mét. Địa hình chóp sừng dốc đứng 47 độ, tần số âm thanh đạt cực đại 880 Hz và nhịp rung cảnh báo kép.”
-                </p>
+                <p class="font-body-sm text-body-sm text-on-surface italic" id="liveVoiceTranscript">Chạm vào bản đồ và giữ 1,2 giây để nghe tên tỉnh hoặc đảo.</p>
               </div>
             </div>
 
@@ -1443,6 +1448,8 @@ void loop() {
 
   <!-- Các Module JavaScript chia nhỏ dễ chỉnh sửa -->
   <script src="js/presets.js"></script>
+  <script src="js/vn-map-data.js"></script>
+  <script src="js/vn-map.js"></script>
   <script src="js/state.js"></script>
   <script src="js/tts-shared.js"></script>
   <script src="js/tts-manifest.js"></script>
