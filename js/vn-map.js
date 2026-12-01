@@ -67,6 +67,7 @@
       return { ...provincePoi(pl), id: 'VN ' + pl.name, category: 'Biển đảo', valueLabel: 'Đảo', x_mm: x, y_mm: y, radius_mm: current ? 4 : 3, description_vi: `${pl.name}. ${pl.text}` };
     }).filter(p => p.x_mm > 4 && p.x_mm < 206 && p.y_mm > 30 && p.y_mm < 264);
     cache = null;
+    follow = null;
     PRESETS.vn63.title = current ? `Bản đồ ${current.name} phóng to` : 'Bản đồ Việt Nam 63 tỉnh, thành';
     PRESETS.vn63.pois = pois;
   }
@@ -130,6 +131,91 @@
     let best = 0, bd = Infinity;
     LEVELS.forEach((c, k) => { const d = Math.hypot(raster.d[i] - c[0], raster.d[i + 1] - c[1], raster.d[i + 2] - c[2]); if (d < bd) { bd = d; best = k; } });
     return best;
+  }
+
+  // ---- Dò đường viền: tờ cả nước = biên giới đất liền + bờ biển; tờ tỉnh = viền của tỉnh đó ----
+  const perimeter = r => close(r).slice(1).reduce((s, p, i) => s + Math.hypot(...[0, 1].map(k => p[k] - r[i][k])), 0);
+  // Cạnh chỉ thuộc một tỉnh và không nằm trên biên giới = bờ biển
+  const edgeKey = (a, b) => [a.join(), b.join()].sort().join('|');
+  const uses = new Map();
+  provinces.forEach(p => p.rings.forEach(r => close(r).slice(1).forEach((b, i) => {
+    const k = edgeKey(r[i], b); uses.set(k, (uses.get(k) || 0) + 1);
+  })));
+  const borderSegs = segments(border, 'national');
+  const coastal = new Map();
+  function isCoast(a, b) {
+    const k = edgeKey(a, b);
+    if (!coastal.has(k)) {
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      coastal.set(k, uses.get(k) === 1 && !borderSegs.some(s => segDist(x, y, s) < 1));
+    }
+    return coastal.get(k);
+  }
+  let follow = null;
+  function followSegs() {
+    if (follow) return follow;
+    const list = [];
+    const add = (a, b, kind) => list.push({ a: toMm(a), b: toMm(b), kind });
+    (current ? [current] : provinces).forEach(p => p.rings.forEach(r => {
+      if (perimeter(r) * view.ky < 25) return; // bỏ đảo nhỏ li ti
+      close(r).slice(1).forEach((b, i) => {
+        if (a2(r[i], b)) return;
+        const coast = isCoast(r[i], b);
+        if (current) add(r[i], b, coast ? 'coast' : 'province');
+        else if (coast) add(r[i], b, 'coast');
+      });
+    }));
+    if (!current) borderSegs.forEach(s => add(s.a, s.b, 'national'));
+    return (follow = list);
+  }
+  const a2 = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+  function nearestFollow(x, y) {
+    let best = null, bd = Infinity;
+    for (const s of followSegs()) {
+      const d = segDist(x, y, s);
+      if (d < bd) { bd = d; best = s; }
+    }
+    if (!best) return null;
+    const dx = best.b[0] - best.a[0], dy = best.b[1] - best.a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((x - best.a[0]) * dx + (y - best.a[1]) * dy) / l)) : 0;
+    return { x: best.a[0] + dx * t, y: best.a[1] + dy * t, dist: bd, kind: best.kind, dx, dy };
+  }
+  /** Các điểm cách nhau ~1 mm dọc viền, để tính đã dò được bao nhiêu phần. */
+  function followMarks() {
+    const out = [];
+    let carry = 0;
+    followSegs().forEach(s => {
+      const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
+      let t = carry;
+      for (; t < len; t += 1) out.push([s.a[0] + ((s.b[0] - s.a[0]) * t) / len, s.a[1] + ((s.b[1] - s.a[1]) * t) / len]);
+      carry = t - len;
+    });
+    return out;
+  }
+  // Nước láng giềng theo vị trí: ngã ba biên giới Lào–Trung ~22,40°B; Lào–Campuchia ~14,69°B
+  function country(x, y) {
+    const [px, py] = fromMm(x, y), lon = LON0 + (px - 310) / (LON_K * SCALE), lat = LAT0 - (py - 438) / SCALE;
+    if (lat < 14.69) return 'Campuchia';
+    return lat > 22.4 || (lon > 105 && lat > 21) ? 'Trung Quốc' : 'Lào';
+  }
+  /** Câu đọc cho đoạn viền đang chạm: giáp tỉnh / nước nào. */
+  function followLabel(n) {
+    if (n.kind === 'coast') return 'Giáp biển.';
+    if (n.kind === 'national') return `Giáp ${country(n.x, n.y)}.`;
+    const l = Math.hypot(n.dx, n.dy) || 1, ox = -n.dy / l, oy = n.dx / l;
+    for (const k of [0.5, 1.5]) {
+      const sides = [provinceAt(n.x + ox * k, n.y + oy * k), provinceAt(n.x - ox * k, n.y - oy * k)];
+      if (sides.includes(current)) {
+        const other = sides.find(p => p !== current);
+        if (other) return `Giáp ${other.name}.`;
+        if (sides.filter(p => p === current).length === 1) {
+          const q = [(n.x - view.bx) / view.kx, (n.y - view.by) / view.ky];
+          return borderSegs.some(s => segDist(q[0], q[1], s) < 1.2) ? `Giáp ${country(n.x, n.y)}.` : '';
+        }
+      }
+    }
+    return '';
   }
 
   /** Điểm mốc dưới ngón tay: đảo trước, rồi tới tỉnh. */
@@ -205,11 +291,12 @@
     metaLabels: ['Địa hình', 'Độ dốc', 'Địa giới'], pois: []
   };
   root.TouchAudioVnMap = {
-    setProvince, provinceAt, edgeAlong, levelAt, poiAt, drawTo, toMm, project,
+    setProvince, nearestFollow, followMarks, followLabel, followKey: () => (current ? current.id : 'VN'), provinceAt, edgeAlong, levelAt, poiAt, drawTo, toMm, project,
     get province() { return current; },
     list: provinces.map(p => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     speech: () => [...provinces.map(p => `${p.name}.`), ...D.places.map(p => `${p.name}. ${p.text}`),
-      ...provinces.map(p => `Bản đồ ${p.name} phóng to.`), 'Bản đồ Việt Nam 63 tỉnh, thành.', PRESETS.vn63.summary_vi]
+      ...provinces.map(p => `Bản đồ ${p.name} phóng to.`), ...provinces.map(p => `Giáp ${p.name}.`),
+      'Giáp Trung Quốc.', 'Giáp Lào.', 'Giáp Campuchia.', 'Giáp biển.', 'Đã dò gần hết đường viền.', 'Đã bật dò đường viền.', 'Đã tắt dò đường viền.', 'Bản đồ Việt Nam 63 tỉnh, thành.', PRESETS.vn63.summary_vi]
   };
   setProvince(null);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -62,7 +62,7 @@
     if (connectBtnText) connectBtnText.textContent = state.serialConnected ? 'Đã nối (115200)' : 'Kết nối Cổng USB';
   }
 
-  async function sendSerialCommand(pwmPercent, durationMs, patternName) {
+  async function sendSerialCommand(pwmPercent, durationMs, patternName, quiet = false) {
     const maxSafePwm = Math.round((state.voltageClampMax / 5.0) * 255);
     const rawPwm = Math.round((pwmPercent / 100) * maxSafePwm);
     const clampedPwm = Math.max(0, Math.min(255, rawPwm));
@@ -75,11 +75,11 @@
       try {
         const encoder = new TextEncoder();
         await state.serialWriter.write(encoder.encode(cmdStr));
-        appendSerialLog(`PHÁT_SERIAL >> ${cmdStr.trim()}`, 'text-secondary font-bold');
+        if (!quiet) appendSerialLog(`PHÁT_SERIAL >> ${cmdStr.trim()}`, 'text-secondary font-bold');
       } catch (err) {
         appendSerialLog(`LỖI_SERIAL: ${err.message}`, 'text-error');
       }
-    } else {
+    } else if (!quiet) {
       appendSerialLog(`MÔ_PHỎNG_TX >> ${cmdStr.trim()} (Chân D9 -> 2N2222)`, 'text-secondary');
     }
 

@@ -437,6 +437,16 @@
       ctx.restore();
     }
 
+    // Phần viền đã dò được tô cam để giáo viên theo dõi
+    if (preset.a4 && window.TouchAudioFollowMarks) {
+      ctx.fillStyle = '#f08a00';
+      for (const m of window.TouchAudioFollowMarks()) {
+        if (!m.hit) continue;
+        const { px, py } = toCanvas(m.x, m.y);
+        ctx.fillRect(px - 3, py - 3, 6, 6);
+      }
+    }
+
     if (!preset.a4) preset.pois.forEach(poi => {
       const { px, py } = toCanvas(poi.x_mm, poi.y_mm);
       const edge = toCanvas(poi.x_mm + poi.radius_mm, poi.y_mm);

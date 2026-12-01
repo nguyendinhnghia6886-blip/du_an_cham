@@ -52,7 +52,7 @@
     const now = performance.now();
     const strongEdge = edgeKind === 'national' || edgeKind === 'gulf';
     // Rung khi vừa chạm đường, hoặc khi từ ranh giới tỉnh sang biên giới quốc gia
-    if (isEdge && (!state.onBoundary || (strongEdge && state.edgeKind !== edgeKind)) && now - state.lastBoundaryPulseMs > 180) {
+    if (!state.borderFollow && isEdge && (!state.onBoundary || (strongEdge && state.edgeKind !== edgeKind)) && now - state.lastBoundaryPulseMs > 180) {
       state.onBoundary = true;
       state.edgeKind = edgeKind;
       state.lastBoundaryPulseMs = now;
@@ -85,7 +85,7 @@
         state.dwellProgress = 0;
         state.dwellTriggeredForId = null;
         updateActivePoiCard(matchedPoi, preset);
-        audio.playShortPulseTone(660, 'sine', 0.06, state.currentPan);
+        if (!state.borderFollow) audio.playShortPulseTone(660, 'sine', 0.06, state.currentPan);
       }
     } else {
       state.hoveredPoi = null;
@@ -99,7 +99,7 @@
     );
     state.currentPan = Number(((clampedX / 210) * 2 - 1).toFixed(2));
 
-    audio.updateContinuousSpatialSynth(state.continuousAudioEnabled);
+    audio.updateContinuousSpatialSynth(state.continuousAudioEnabled && !state.borderFollow);
 
     if (state.isRecording && dist > 0.8) {
       state.totalDistanceMm += dist;
@@ -125,6 +125,7 @@
 
   // Ngón tay rời khỏi tờ giấy: hủy đếm giờ điểm mốc để không tự đọc khi không có tay
   window.TouchAudioFingerLost = function () {
+    state.fingerPresent = false;
     state.hoveredPoi = null;
     state.dwellProgress = 0;
     state.dwellTriggeredForId = null;
@@ -246,7 +247,9 @@
     const dwellCircle = document.getElementById('dwellProgressCircle');
 
     function tick(now) {
-      if (state.hoveredPoi) {
+      runBorderFollow(now);
+
+      if (state.hoveredPoi && !state.borderFollow) {
         const elapsedSec = (now - state.dwellStartMs) / 1000;
         state.dwellProgress = Math.min(1, elapsedSec / state.dwellTargetSeconds);
 
@@ -269,7 +272,10 @@
       }
 
       if (state.trackingMode === 'webcam') {
-        webcam.processWebcamFrame(updateStylusPositionMm);
+        webcam.processWebcamFrame((x, y) => {
+          state.fingerPresent = true;
+          updateStylusPositionMm(x, y);
+        });
       }
 
       if (eqBars.length > 0) {
@@ -347,6 +353,41 @@
     }
   }
 
+  // ==================== DÒ ĐƯỜNG VIỀN ====================
+  const follower = window.TouchAudioBorder.createFollower(window.TouchAudioVnMap);
+  window.TouchAudioFollowMarks = () => (state.borderFollow ? follower.marks() : []);
+
+  function setBorderFollow(on) {
+    if (state.borderFollow === on) return;
+    state.borderFollow = on;
+    state.dwellStartMs = performance.now();
+    if (on) follower.reset();
+    const btn = document.getElementById('borderFollowBtn');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? 'Tắt dò đường viền' : 'Dò đường viền';
+      btn.classList.toggle('ring-2', on);
+    }
+    const st = document.getElementById('borderFollowStatus');
+    if (st) st.textContent = '';
+    audio.ensureAudioContext();
+    audio.updateContinuousSpatialSynth(false);
+    audio.speakText(on ? 'Đã bật dò đường viền.' : 'Đã tắt dò đường viền.', 'vi-VN');
+    mapMod.renderWorkspaceCanvas();
+  }
+
+  function runBorderFollow(now) {
+    if (!state.borderFollow || !state.fingerPresent || state.alignCornersMode) return;
+    const r = follower.step(state.x_mm, state.y_mm, now);
+    if (!r) return;
+    if (r.pulse) serial.sendSerialCommand(r.pulse.pwm, r.pulse.dur, r.on ? 'BUZZ' : 'CLICK', true);
+    if (r.cue) audio.playShortPulseTone(r.cue.freq, r.on ? 'sine' : 'triangle', r.on ? 0.16 : 0.08, r.cue.pan);
+    if (r.say) audio.speakText(r.say, 'vi-VN');
+    const st = document.getElementById('borderFollowStatus');
+    const text = `${r.on ? 'Đang trên viền' : `Cách viền ${r.dist.toFixed(0)} mm`} • đã dò ${r.percent}%`;
+    if (st && st.textContent !== text) st.textContent = text;
+  }
+
   // Trang in luôn mở đúng bản đồ đang xem
   function updatePrintLink() {
     const p = window.TouchAudioVnMap.province;
@@ -392,6 +433,7 @@
     state.onBoundary = false;
     state.edgeKind = null;
 
+    if (!preset.a4) setBorderFollow(false);
     if (preset.a4) {
       audio.speakText(`${preset.title}.`, 'vi-VN');
     } else if (preset.pois && preset.pois.length > 0) {
@@ -532,6 +574,7 @@
           return;
         }
 
+        state.fingerPresent = true;
         updateStylusPositionMm(u * 210, v * 297);
       };
 
@@ -570,6 +613,7 @@
 
       viewport.addEventListener('pointerleave', () => {
         state.draggingCornerIdx = -1;
+        if (state.trackingMode === 'simulation') state.fingerPresent = false;
         state.continuousAudioEnabled = false;
         audio.updateContinuousSpatialSynth(false);
       });
@@ -595,6 +639,9 @@
         audio.playShortPulseTone(880, 'triangle', 0.12);
       });
     }
+
+    const followBtn = document.getElementById('borderFollowBtn');
+    if (followBtn) followBtn.addEventListener('click', () => setBorderFollow(!state.borderFollow));
 
     const provinceSelect = document.getElementById('vnProvinceSelect');
     if (provinceSelect) {

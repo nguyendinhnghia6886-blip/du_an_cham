@@ -58,6 +58,10 @@ window.TouchAudioState = {
   // Theo dõi cắt đường biên
   onBoundary: false,
   edgeKind: null,
+
+  // Dò đường viền: fingerPresent = ngón tay (hoặc chuột) đang ở trên bản đồ
+  borderFollow: false,
+  fingerPresent: false,
   lastBoundaryPulseMs: 0,
   boundaryCrossCount: 0,
   poiDwellCount: 0,
