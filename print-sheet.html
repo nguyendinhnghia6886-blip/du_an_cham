@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In tờ bản đồ TouchAudio</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  body { margin: 0; font: 16px system-ui, sans-serif; background: #ddd; color: #111; }
+  form { padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  button, select { font: inherit; padding: 6px 10px; }
+  #sheet { position: relative; width: 210mm; height: 297mm; background: #fff; margin: 0 auto 16px; overflow: hidden; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  @media print { form { display: none; } body { background: #fff; } #sheet { margin: 0; } }
+</style>
+</head>
+<body>
+<form onsubmit="return false">
+  <label>Tờ số <select id="no"></select></label>
+  <label>Bản đồ <select id="src"></select></label>
+  <label>hoặc ảnh <input type="file" id="file" accept="image/*"></label>
+  <button type="button" onclick="print()">In (A4 dọc, tỉ lệ 100%)</button>
+  <span>Sau khi in, đo thử: cạnh mỗi mã đen phải đúng 18 mm.</span>
+</form>
+<div id="sheet"><canvas id="map" width="1280" height="1810"></canvas><svg id="marks" viewBox="0 0 210 297"></svg></div>
+<script src="js/presets.js"></script>
+<script src="js/state.js"></script>
+<script src="js/map-layers.js"></script>
+<script src="js/homography.js"></script>
+<script src="js/marker-detector.js"></script>
+<script>
+  const MK = TouchAudioMarkers, no = document.getElementById('no'), src = document.getElementById('src');
+  const map = document.getElementById('map'), ctx = map.getContext('2d');
+  for (let i = 0; i < MK.CODES.length / 4; i++) no.add(new Option(i, i));
+  src.add(new Option('(không có bản đồ)', ''));
+  Object.values(TouchAudioPresets).forEach(p => src.add(new Option(p.title, p.id)));
+  src.selectedIndex = 1;
+
+  function drawMarks() {
+    let s = '';
+    for (let c = 0; c < 4; c++) {
+      const [x, y] = MK.ORIGINS_MM[c], k = MK.SIZE_MM / MK.CELLS, q = k * 1.2, S = MK.SIZE_MM + 2 * q;
+      s += `<rect x="${x - q}" y="${y - q}" width="${S}" height="${S}" fill="#fff"/>`;
+      let d = '';
+      for (let cy = 0; cy < MK.CELLS; cy++) for (let cx = 0; cx < MK.CELLS; cx++)
+        if (MK.isBlackCell(no.value * 4 + c, cx, cy)) d += `M${x + cx * k} ${y + cy * k}h${k}v${k}h${-k}z`;
+      s += `<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`;
+    }
+    s += `<text x="105" y="291" font-size="4" text-anchor="middle">Tờ ${no.value} — mép dưới: tay đưa vào từ phía này</text>`;
+    document.getElementById('marks').innerHTML = s;
+  }
+  function clear() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, map.width, map.height); }
+  // Cùng cách trải 640x360 -> 210x297 mm như ứng dụng, để vị trí trên giấy khớp vị trí rung
+  function drawPreset() {
+    clear();
+    if (!src.value) return;
+    TouchAudioMap.buildPresetLayers(src.value);
+    const { binaryCanvas, binaryCtx, MAP_W, MAP_H } = TouchAudioCanvases;
+    const im = binaryCtx.getImageData(0, 0, MAP_W, MAP_H), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const v = d[i] > 100 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    binaryCtx.putImageData(im, 0, 0);
+    ctx.drawImage(binaryCanvas, 0, 0, map.width, map.height);
+  }
+  no.onchange = drawMarks;
+  src.onchange = drawPreset;
+  document.getElementById('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => { clear(); ctx.drawImage(img, 0, 0, map.width, map.height); URL.revokeObjectURL(img.src); };
+    img.src = URL.createObjectURL(f);
+  };
+  drawMarks(); drawPreset();
+</script>
+</body>
+</html>

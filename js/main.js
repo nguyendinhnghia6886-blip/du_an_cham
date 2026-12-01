@@ -108,6 +108,20 @@
     mapMod.renderWorkspaceCanvas();
   }
 
+  // Nút Thu phóng phóng to quanh tâm khung: hai hàm quy đổi để vị trí luôn khớp với hình
+  const zoomed = t => 0.5 + (t - 0.5) * state.zoomLevel;
+  const unzoomed = t => 0.5 + (t - 0.5) / state.zoomLevel;
+
+  // Ngón tay rời khỏi tờ giấy: hủy đếm giờ điểm mốc để không tự đọc khi không có tay
+  window.TouchAudioFingerLost = function () {
+    state.hoveredPoi = null;
+    state.dwellProgress = 0;
+    state.dwellTriggeredForId = null;
+    state.onBoundary = false;
+    audio.updateContinuousSpatialSynth(false);
+    mapMod.renderWorkspaceCanvas();
+  };
+
   function updateActivePoiCard(poi, preset) {
     const idEl = document.getElementById('poiNodeId');
     const catEl = document.getElementById('poiCategory');
@@ -140,8 +154,9 @@
   function updateWorkspaceHudUi(grayVal, isEdge) {
     const reticle = document.getElementById('stylusReticle');
     if (reticle) {
-      const leftPct = (state.x_mm / 210) * 100;
-      const topPct = (state.y_mm / 297) * 100;
+      const p = webcam.mmToView(state.x_mm, state.y_mm);
+      const leftPct = zoomed(p.u) * 100;
+      const topPct = zoomed(p.v) * 100;
       reticle.style.left = `${leftPct}%`;
       reticle.style.top = `${topPct}%`;
     }
@@ -372,8 +387,11 @@
     state.corners.forEach((c, idx) => {
       const el = document.getElementById(`cornerMarker${idx + 1}`);
       if (el) {
-        el.style.left = `${c.u * 100}%`;
-        el.style.top = `${c.v * 100}%`;
+        el.style.left = `${zoomed(c.u) * 100}%`;
+        el.style.top = `${zoomed(c.v) * 100}%`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+        el.style.transform = `translate(${idx % 2 ? '-100%' : '0'}, ${idx > 1 ? '-100%' : '0'})`;
       }
     });
   }
@@ -453,12 +471,13 @@
         const rect = viewport.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const u = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        const v = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const u = Math.max(0, Math.min(1, unzoomed((clientX - rect.left) / rect.width)));
+        const v = Math.max(0, Math.min(1, unzoomed((clientY - rect.top) / rect.height)));
 
         if (state.alignCornersMode && state.draggingCornerIdx >= 0) {
           state.corners[state.draggingCornerIdx].u = u;
           state.corners[state.draggingCornerIdx].v = v;
+          webcam.useManualCorners();
           updateCornerMarkersDom();
           mapMod.renderWorkspaceCanvas();
           return;
@@ -471,8 +490,8 @@
         audio.ensureAudioContext();
         if (state.alignCornersMode) {
           const rect = viewport.getBoundingClientRect();
-          const u = (e.clientX - rect.left) / rect.width;
-          const v = (e.clientY - rect.top) / rect.height;
+          const u = unzoomed((e.clientX - rect.left) / rect.width);
+          const v = unzoomed((e.clientY - rect.top) / rect.height);
           let bestIdx = 0;
           let bestDist = 999;
           state.corners.forEach((c, idx) => {
@@ -486,12 +505,12 @@
           audio.playShortPulseTone(740, 'sine', 0.06);
         } else {
           state.continuousAudioEnabled = true;
-          handlePointer(e);
+          if (state.trackingMode === 'simulation') handlePointer(e);
         }
       });
 
       viewport.addEventListener('pointermove', e => {
-        if (state.trackingMode === 'simulation') {
+        if (state.alignCornersMode ? state.draggingCornerIdx >= 0 : state.trackingMode === 'simulation') {
           handlePointer(e);
         }
       });
@@ -513,16 +532,18 @@
     const resyncBtn = document.getElementById('resyncAnchorsBtn');
     if (resyncBtn) {
       resyncBtn.addEventListener('click', () => {
-        state.corners = [
-          { id: 'C1', label: '0, 0', u: 0.04, v: 0.06 },
-          { id: 'C2', label: '210, 0', u: 0.96, v: 0.06 },
-          { id: 'C3', label: '0, 297', u: 0.04, v: 0.94 },
-          { id: 'C4', label: '210, 297', u: 0.96, v: 0.94 }
-        ];
+        if (state.trackingMode === 'webcam') {
+          webcam.resetCalibration();
+          serial.appendSerialLog('ĐỒNG_BỘ_A4: Đang dò lại 4 mã góc...', 'text-tertiary');
+        } else {
+          [[0.04, 0.06], [0.96, 0.06], [0.04, 0.94], [0.96, 0.94]].forEach(([u, v], k) =>
+            Object.assign(state.corners[k], { u, v })
+          );
+          serial.appendSerialLog('ĐỒNG_BỘ_A4: Đã đặt 4 góc về mặc định (chế độ mô phỏng).', 'text-tertiary');
+        }
         updateCornerMarkersDom();
         mapMod.renderWorkspaceCanvas();
         audio.playShortPulseTone(880, 'triangle', 0.12);
-        serial.appendSerialLog('ĐỒNG_BỘ_A4: Đã khóa 4 mốc góc giấy A4 (Độ khớp 99,4%).', 'text-tertiary font-bold');
       });
     }
 
@@ -532,6 +553,8 @@
         state.alignCornersMode = !state.alignCornersMode;
         alignCornersBtn.classList.toggle('ring-2', state.alignCornersMode);
         alignCornersBtn.classList.toggle('ring-tertiary', state.alignCornersMode);
+        state.draggingCornerIdx = -1;
+        if (state.alignCornersMode && state.trackingMode === 'webcam') window.TouchAudioFingerLost();
         const span = alignCornersBtn.querySelector('span:last-child');
         if (span) span.textContent = state.alignCornersMode ? 'Khóa 4 Góc A4' : 'Căn Chỉnh 4 Góc';
         audio.playShortPulseTone(state.alignCornersMode ? 680 : 520, 'sine', 0.09);
@@ -547,6 +570,10 @@
         const bg = document.getElementById('mapBgImage');
         if (inner) inner.style.transform = `scale(${state.zoomLevel})`;
         if (bg) bg.style.transform = `scale(${state.zoomLevel})`;
+        const video = document.getElementById('webcamVideo');
+        if (video) video.style.transform = `scale(${state.zoomLevel})`;
+        updateCornerMarkersDom();
+        updateStylusPositionMm(state.x_mm, state.y_mm);
         const label = document.getElementById('hudZoomBtnText');
         if (label) label.textContent = `Thu phóng: ${state.zoomLevel.toFixed(1)}x`;
         audio.playShortPulseTone(440 * state.zoomLevel, 'sine', 0.06);
@@ -685,7 +712,7 @@
         const freq = id === 'TL' ? 440 : id === 'TR' ? 554 : id === 'BL' ? 659 : 880;
         const pan = id === 'TL' || id === 'BL' ? -0.8 : 0.8;
         audio.playShortPulseTone(freq, 'sine', 0.14, pan);
-        serial.appendSerialLog(`KHÓA_GÓC_A4: Góc ${id} đã được đồng bộ tọa độ.`, 'text-tertiary');
+        serial.appendSerialLog(`ÂM_THỬ_GÓC: Góc ${id}.`, 'text-tertiary');
       });
     });
 
@@ -711,23 +738,31 @@
     const snapBtn = document.getElementById('snap-plane-cam');
     if (snapBtn) {
       snapBtn.addEventListener('click', () => {
+        if (state.trackingMode !== 'webcam') {
+          serial.appendSerialLog('HIỆU_CHUẨN: Hãy bật camera trước.', 'text-secondary');
+          return;
+        }
+        webcam.resetCalibration();
         audio.playShortPulseTone(820, 'triangle', 0.18);
-        serial.appendSerialLog('THỊ_GIÁC_MÁY_TÍNH: Đang giải ma trận phối cảnh 4 góc Homography H...', 'text-primary');
         setTimeout(() => {
-          const st = document.getElementById('calibration-status');
-          if (st) st.textContent = 'ĐÃ KHÓA MA TRẬN A4 [SAI SỐ 0,019mm]';
-          serial.appendSerialLog('HOÀN_TẤT_A4: Mặt phẳng A4 (210x297mm) đã khớp chính xác.', 'text-tertiary font-bold');
-        }, 380);
+          const t = state.tracking;
+          const ok = t.source === 'markers';
+          serial.appendSerialLog(
+            ok
+              ? `HOMOGRAPHY: Tờ ${t.sheet}, ${t.count}/4 mã, sai số khớp ${t.rmsMm.toFixed(2)} mm.`
+              : 'HOMOGRAPHY: Không thấy đủ 3 mã góc. Kiểm tra ánh sáng, khung hình hoặc chỉnh tay 4 góc.',
+            ok ? 'text-tertiary font-bold' : 'text-error'
+          );
+        }, 1000);
       });
     }
 
     const recalBtn = document.getElementById('recal-btn');
     if (recalBtn) {
       recalBtn.addEventListener('click', () => {
-        const st = document.getElementById('calibration-status');
-        if (st) st.textContent = 'ĐÃ ĐẶT LẠI MA TRẬN — CHẠM 4 GÓC';
+        webcam.resetCalibration();
         audio.playShortPulseTone(240, 'sine', 0.2);
-        serial.appendSerialLog('CẢNH_BÁO: Đã xóa ma trận hiệu chuẩn về mặc định.', 'text-secondary');
+        serial.appendSerialLog('HIỆU_CHUẨN: Đã xóa, sẽ dò lại mã góc nếu camera đang bật.', 'text-secondary');
       });
     }
 
@@ -742,8 +777,9 @@
       state.hsv.satMin = s;
       state.hsv.valMin = v;
 
-      const hMin = Math.max(0, h - 15);
-      const hMax = Math.min(180, h + 15);
+      // Dải màu vòng qua 0/180 (vd. 172 - 8 là màu đỏ)
+      const hMin = (h - state.hsv.hueWidth + 180) % 180;
+      const hMax = (h + state.hsv.hueWidth) % 180;
       const hueVal = document.getElementById('hue-val');
       const satVal = document.getElementById('sat-val');
       const valVal = document.getElementById('val-val');
@@ -1106,6 +1142,9 @@
     const initialTab = document.body.getAttribute('data-initial-view') || 'live-workspace-and-camera';
     mapMod.buildPresetLayers('himalaya');
     initEventListeners();
+    window.TouchAudioUpdateCorners = updateCornerMarkersDom;
+    updateCornerMarkersDom();
+    webcam.setStatus();
     updateActivePoiCard(PRESETS.himalaya.pois[0], PRESETS.himalaya);
     updateStylusPositionMm(113.4, 124.7);
     switchSpaView(initialTab);

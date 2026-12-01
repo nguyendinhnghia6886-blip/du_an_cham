@@ -1,45 +1,112 @@
 /**
  * ============================================================================
- * MODULE 6: NHẬN DIỆN ĐẦU NGÓN TAY QUA WEBCAM & LỌC MÀU HSV (js/webcam-tracker.js)
- * Tích hợp getUserMedia, lọc màu HSV và biến đổi phối cảnh 4 góc A4 Homography
+ * MODULE 6: THEO DÕI NGÓN TAY QUA WEBCAM (js/webcam-tracker.js)
+ * Camera -> 4 mã góc (hoặc 4 góc chỉnh tay) -> homography -> đầu ngón tay (mm trên A4)
  * ============================================================================
  */
-
 (function () {
   'use strict';
 
   const state = window.TouchAudioState;
-  let webcamStream = null;
-  const webcamCanvas = document.createElement('canvas');
-  webcamCanvas.width = 320;
-  webcamCanvas.height = 180;
-  const webcamCtx = webcamCanvas.getContext('2d', { willReadFrequently: true });
+  const HG = window.TouchAudioHomography;
+  const MK = window.TouchAudioMarkers;
+  const FG = window.TouchAudioFinger;
+  const MAX_W = 1280;
+  const MARKER_EVERY_MS = 250; // dò mã nặng (~40 ms) nên không chạy mỗi khung
+  const LOST_MS = 400;         // mất ngón lâu hơn mức này mới báo mất
+  const A4 = [{ x: 0, y: 0 }, { x: 210, y: 0 }, { x: 0, y: 297 }, { x: 210, y: 297 }]; // C1..C4
 
-  function rgbToHsv(r, g, b) {
-    r /= 255;
-    g /= 255;
-    b /= 255;
-    const max = Math.max(r, g, b),
-      min = Math.min(r, g, b);
-    const d = max - min;
-    let h = 0;
-    const s = max === 0 ? 0 : d / max;
-    const v = max;
-    if (max !== min) {
-      switch (max) {
-        case r:
-          h = (g - b) / d + (g < b ? 6 : 0);
-          break;
-        case g:
-          h = (b - r) / d + 2;
-          break;
-        case b:
-          h = (r - g) / d + 4;
-          break;
-      }
-      h /= 6;
+  let stream = null;
+  let lastVideoTime = -1, lastMarkerMs = -Infinity, lastSeenMs = 0, fingerVisible = false;
+  let toMm = null;             // pixel khung xử lý -> mm
+  let fpsCount = 0, fpsStart = 0;
+  const smoother = FG.createSmoother();
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  // Khung xem dùng object-contain (thấy trọn hình): camera không phải 16:9 sẽ có viền, phải quy đổi
+  function viewScale() {
+    const vp = document.getElementById('mapViewport');
+    const va = vp && vp.clientHeight ? vp.clientWidth / vp.clientHeight : 16 / 9;
+    const fa = canvas.width / canvas.height;
+    return fa > va ? { sx: 1, sy: va / fa } : { sx: fa / va, sy: 1 };
+  }
+  function viewToFrame(u, v) {
+    const c = viewScale();
+    return { x: ((u - 0.5) / c.sx + 0.5) * canvas.width, y: ((v - 0.5) / c.sy + 0.5) * canvas.height };
+  }
+  function frameToView(x, y) {
+    const c = viewScale();
+    return { u: (x / canvas.width - 0.5) * c.sx + 0.5, v: (y / canvas.height - 0.5) * c.sy + 0.5 };
+  }
+
+  /** mm -> vị trí 0..1 trong khung xem. Chế độ mô phỏng: tờ A4 phủ kín khung. */
+  function mmToView(x, y) {
+    if (state.trackingMode === 'webcam' && toMm) {
+      const p = HG.apply(HG.invert(toMm), x, y);
+      return frameToView(p.x, p.y);
     }
-    return [h * 180, s * 255, v * 255];
+    return { u: x / 210, v: y / 297 };
+  }
+
+  function setStatus() {
+    const t = state.tracking;
+    const text =
+      state.trackingMode !== 'webcam'
+        ? 'Mô phỏng (chuột / cảm ứng)'
+        : t.source === 'markers'
+          ? `Tờ ${t.sheet} • ${t.count}/4 mã • khớp ${t.rmsMm.toFixed(2)} mm`
+          : t.source === 'held'
+            ? 'Bị che mã — giữ vị trí tờ giấy gần nhất'
+            : t.source === 'manual'
+              ? '4 góc chỉnh tay (không đo được sai số)'
+              : 'CHƯA THẤY MÃ GÓC — in tờ có mã hoặc chỉnh tay 4 góc';
+    const set = (id, s) => { const el = document.getElementById(id); if (el && el.textContent !== s) el.textContent = s; };
+    set('calibration-status', text);
+    set('trackingStatus', text);
+    set('anchorMatchText', t.source === 'markers' ? `${t.count}/4 mã` : t.source === 'manual' ? 'Chỉnh tay' : '—');
+    set('cameraInfoText',
+      state.trackingMode === 'webcam'
+        ? `${canvas.width}×${canvas.height} @ ${t.fps || '—'} FPS • ${text}`
+        : 'Mặt phẳng A4 tương tác (di chuột / cảm ứng hoặc webcam)');
+    set('hwResolutionText', state.trackingMode === 'webcam' ? `${canvas.width}×${canvas.height}` : '—');
+    set('trackingFpsText', state.trackingMode === 'webcam' ? `| ${t.fps || '—'} FPS` : '| —');
+  }
+
+  /** Dùng 4 góc người dùng kéo trên màn hình. */
+  function useManualCorners() {
+    const t = state.tracking;
+    const H = HG.find(state.corners.map(c => viewToFrame(c.u, c.v)), A4);
+    if (H) { toMm = H; t.source = 'manual'; t.sheet = null; smoother.reset(); }
+    setStatus();
+    return !!H;
+  }
+
+  /** Bỏ hiệu chuẩn, dò lại mã góc từ đầu. */
+  function resetCalibration() {
+    toMm = null;
+    Object.assign(state.tracking, { source: 'none', sheet: null, count: 0, rmsMm: 0 });
+    lastMarkerMs = -Infinity; smoother.reset();
+    setStatus();
+  }
+
+  function updateFromMarkers(rgba, now) {
+    lastMarkerMs = now;
+    const t = state.tracking;
+    const s = MK.solveSheet(MK.detect(rgba, canvas.width, canvas.height));
+    if (s) {
+      toMm = s.toMm;
+      Object.assign(t, { source: 'markers', sheet: s.sheet, count: s.count, rmsMm: s.rmsMm });
+      const inv = HG.invert(toMm);
+      state.corners.forEach((c, i) => {
+        const p = HG.apply(inv, A4[i].x, A4[i].y);
+        Object.assign(c, frameToView(p.x, p.y));
+      });
+      if (window.TouchAudioUpdateCorners) window.TouchAudioUpdateCorners();
+    } else if (t.source === 'markers') {
+      t.source = 'held';
+    }
+    setStatus();
   }
 
   async function toggleTrackingSource() {
@@ -49,15 +116,13 @@
     const mapMod = window.TouchAudioMap;
 
     if (state.trackingMode === 'webcam') {
-      if (webcamStream) {
-        webcamStream.getTracks().forEach(t => t.stop());
-        webcamStream = null;
-      }
-      if (videoEl) {
-        videoEl.srcObject = null;
-        videoEl.classList.add('hidden');
-      }
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      if (videoEl) { videoEl.srcObject = null; videoEl.classList.add('hidden'); }
       state.trackingMode = 'simulation';
+      fingerVisible = false;
+      resetCalibration();
+      if (window.TouchAudioFingerLost) window.TouchAudioFingerLost();
       if (modeBtnText) modeBtnText.textContent = 'Bật Camera Thực Tế';
       if (serial) serial.appendSerialLog('CHẾ_ĐỘ_CAM: Đã chuyển sang Chế độ Mô phỏng Chuột / Cảm ứng.', 'text-primary');
       if (mapMod) mapMod.renderWorkspaceCanvas();
@@ -70,80 +135,67 @@
     }
 
     try {
-      webcamStream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'environment' },
         audio: false
       });
       if (videoEl) {
-        videoEl.srcObject = webcamStream;
+        videoEl.srcObject = stream;
         videoEl.classList.remove('hidden');
         await videoEl.play();
       }
       state.trackingMode = 'webcam';
+      lastVideoTime = -1;
+      resetCalibration();
       if (modeBtnText) modeBtnText.textContent = 'Chuyển sang Bản đồ Mô phỏng';
-      if (serial) {
-        serial.appendSerialLog(
-          'CAM_TRÊN_CAO: Luồng Webcam thực tế đang chạy (Bật lọc màu HSV ngón tay).',
-          'text-tertiary font-bold'
-        );
-      }
+      if (serial) serial.appendSerialLog('CAM_TRÊN_CAO: Webcam đang chạy, đang dò 4 mã góc...', 'text-tertiary font-bold');
       if (mapMod) mapMod.renderWorkspaceCanvas();
     } catch (err) {
       if (serial) {
-        serial.appendSerialLog(
-          `CẢNH_BÁO_CAM: Không tìm thấy Webcam (${err.message}). Giữ chế độ Mô phỏng.`,
-          'text-secondary'
-        );
+        serial.appendSerialLog(`CẢNH_BÁO_CAM: Không mở được Webcam (${err.message}). Giữ chế độ Mô phỏng.`, 'text-secondary');
       }
     }
   }
 
-  function processWebcamFrame(onCentroidMm) {
-    const videoEl = document.getElementById('webcamVideo');
-    if (!videoEl || videoEl.readyState < 2) return;
+  function processWebcamFrame(onFingerMm) {
+    const video = document.getElementById('webcamVideo');
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    if (video.currentTime === lastVideoTime) return; // chưa có khung hình mới
+    lastVideoTime = video.currentTime;
 
-    webcamCtx.drawImage(videoEl, 0, 0, webcamCanvas.width, webcamCanvas.height);
-    const frame = webcamCtx.getImageData(0, 0, webcamCanvas.width, webcamCanvas.height).data;
+    const k = Math.min(1, MAX_W / video.videoWidth);
+    const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; resetCalibration(); }
+    ctx.drawImage(video, 0, 0, w, h);
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+    const now = performance.now();
 
-    const hMin = state.hsv.hueCenter - state.hsv.hueWidth;
-    const hMax = state.hsv.hueCenter + state.hsv.hueWidth;
-    const sMin = state.hsv.satMin;
-    const vMin = state.hsv.valMin;
-
-    let sumX = 0,
-      sumY = 0,
-      count = 0;
-    for (let y = 0; y < webcamCanvas.height; y += 2) {
-      for (let x = 0; x < webcamCanvas.width; x += 2) {
-        const idx = (y * webcamCanvas.width + x) * 4;
-        const [h, s, v] = rgbToHsv(frame[idx], frame[idx + 1], frame[idx + 2]);
-        if (h >= hMin && h <= hMax && s >= sMin && v >= vMin) {
-          sumX += x;
-          sumY += y;
-          count++;
-        }
-      }
+    fpsCount++;
+    if (now - fpsStart > 1000) {
+      state.tracking.fps = fpsStart ? Math.round((fpsCount * 1000) / (now - fpsStart)) : 0;
+      fpsStart = now; fpsCount = 0; setStatus();
     }
 
-    state.hsv.blobArea = count * 4;
+    // Đang kéo góc bằng tay hoặc đã chọn chỉnh tay thì không để mã ghi đè
+    if (!state.alignCornersMode && state.tracking.source !== 'manual' && now - lastMarkerMs > MARKER_EVERY_MS) updateFromMarkers(rgba, now);
+
+    const f = toMm && !state.alignCornersMode ? FG.find(rgba, w, h, state.hsv, toMm) : null;
+    state.hsv.blobArea = f ? f.area : 0;
     const blobEl = document.getElementById('hsvBlobSizeText');
     if (blobEl) blobEl.textContent = `${state.hsv.blobArea} px²`;
 
-    if (count > 8 && typeof onCentroidMm === 'function') {
-      const normU = sumX / count / webcamCanvas.width;
-      const normV = sumY / count / webcamCanvas.height;
-      const c1 = state.corners[0],
-        c2 = state.corners[1],
-        c3 = state.corners[2];
-      const uRel = (normU - c1.u) / Math.max(0.1, c2.u - c1.u);
-      const vRel = (normV - c1.v) / Math.max(0.1, c3.v - c1.v);
-      onCentroidMm(uRel * 210, vRel * 297);
+    const inside = f && f.x > -4 && f.x < 214 && f.y > -4 && f.y < 301;
+    if (inside) {
+      fingerVisible = true;
+      lastSeenMs = now;
+      const p = smoother.push(f.x, f.y, now / 1000);
+      onFingerMm(p.x, p.y);
+    } else if (fingerVisible && now - lastSeenMs > LOST_MS) {
+      fingerVisible = false;
+      smoother.reset();
+      if (window.TouchAudioFingerLost) window.TouchAudioFingerLost();
     }
   }
 
-  window.TouchAudioWebcam = {
-    toggleTrackingSource,
-    processWebcamFrame
-  };
+  window.TouchAudioWebcam = { toggleTrackingSource, processWebcamFrame, mmToView, useManualCorners, resetCalibration, setStatus };
 })();
-

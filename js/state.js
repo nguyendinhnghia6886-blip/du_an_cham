@@ -38,8 +38,12 @@ window.TouchAudioState = {
     hueWidth: 16,
     satMin: 150,
     valMin: 135,
-    blobArea: 142
+    tipInsetMm: 4, // điểm chạm nằm cách mép đầu ngón khoảng 4 mm
+    blobArea: 0
   },
+
+  // Trạng thái bám tờ giấy: source = 'none' | 'markers' | 'held' | 'manual'
+  tracking: { source: 'none', sheet: null, count: 0, rmsMm: 0, fps: 0 },
 
   // Bộ đếm dừng ngón tay 1,2s tại điểm mốc POI
   hoveredPoi: null,

@@ -384,6 +384,12 @@
       ctx.drawImage(rgbCanvas, 0, 0, canvas.width, canvas.height);
     }
 
+    // Ở chế độ camera, điểm mốc và vết được chiếu phối cảnh lên đúng tờ giấy trong hình
+    const toCanvas = (x, y) => {
+      const p = window.TouchAudioWebcam ? window.TouchAudioWebcam.mmToView(x, y) : { u: x / 210, v: y / 297 };
+      return { px: p.u * canvas.width, py: p.v * canvas.height };
+    };
+
     const c1 = state.corners[0];
     const c2 = state.corners[1];
     const c3 = state.corners[2];
@@ -407,8 +413,7 @@
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       state.trajectory.forEach((pt, idx) => {
-        const px = (pt.x_mm / 210) * canvas.width;
-        const py = (pt.y_mm / 297) * canvas.height;
+        const { px, py } = toCanvas(pt.x_mm, pt.y_mm);
         if (idx === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       });
@@ -417,9 +422,9 @@
     }
 
     preset.pois.forEach(poi => {
-      const px = (poi.x_mm / 210) * canvas.width;
-      const py = (poi.y_mm / 297) * canvas.height;
-      const pr = (poi.radius_mm / 210) * canvas.width;
+      const { px, py } = toCanvas(poi.x_mm, poi.y_mm);
+      const edge = toCanvas(poi.x_mm + poi.radius_mm, poi.y_mm);
+      const pr = Math.hypot(edge.px - px, edge.py - py);
       const isHovered = state.hoveredPoi && state.hoveredPoi.id === poi.id;
 
       ctx.save();
