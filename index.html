@@ -285,6 +285,10 @@
                 <button aria-pressed="false" class="h-11 px-4 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-bold ring-primary" id="borderFollowBtn" type="button">Dò đường viền</button>
                 <span class="font-label-sm text-label-sm text-on-surface-variant" id="borderFollowStatus"></span>
               </div>
+              <div class="flex items-center gap-2">
+                <label class="font-label-md text-label-md text-on-surface" for="fingerModeSelect">Nhận ngón tay</label>
+                <select class="h-11 px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="fingerModeSelect"><option value="hand">Tay trần (cần mạng)</option><option value="color">Bao ngón tay màu</option></select>
+              </div>
               <a class="print-sheet-link h-11 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center" href="print-sheet.html" target="_blank">In bản đồ này (A4)</a>
             </div>
 
@@ -1461,6 +1465,7 @@ void loop() {
   <script src="js/homography.js"></script>
   <script src="js/marker-detector.js"></script>
   <script src="js/finger-detector.js"></script>
+  <script src="js/hand-landmarker.js"></script>
   <script src="js/webcam-tracker.js"></script>
   <script src="js/telemetry-charts.js"></script>
   <script src="js/border-follow.js"></script>

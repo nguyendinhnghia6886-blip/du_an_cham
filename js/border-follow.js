@@ -47,11 +47,10 @@
         if (s > score) { score = s; best = m; }
       }
       if (best) return best;
-      if (n.dist > ON_MM) return n;
       // Quanh đây dò hết rồi: chỉ tới đoạn chưa dò gần nhất, dù ở xa
       let d0 = Infinity;
       for (const m of marks) if (!m.hit) { const d = Math.hypot(m.x - x, m.y - y); if (d < d0) { d0 = d; best = m; } }
-      return best;
+      return best || (n.dist > ON_MM ? n : null);
     }
     /** Trả về {on, dist, kind, percent, pulse?, cue?, say?}; pulse/cue chỉ có ở thời điểm cần phát. */
     function step(x, y, now) {

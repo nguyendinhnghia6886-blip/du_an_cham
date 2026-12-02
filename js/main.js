@@ -402,15 +402,21 @@
     loadCurriculumPreset('vn63');
   }
 
-  // Camera thấy tờ giấy khác -> tự mở đúng bài. Tờ 5 không cho biết là tỉnh nào nên giữ tỉnh đang chọn.
+  // Camera thấy tờ giấy khác -> tự mở đúng bài hoặc đúng tỉnh
   window.TouchAudioSheetChanged = function (sheet) {
     const S = window.TouchAudioSheets;
+    const id = window.TouchAudioVnMap.provinceOfSheet(sheet);
+    if (id) {
+      const p = window.TouchAudioVnMap.province;
+      if (state.activePresetId !== 'vn63' || !p || p.id !== id) selectProvince(id);
+      return;
+    }
     const key = Object.keys(S).find(k => S[k] === sheet);
     if (key === 'vn63') {
       if (state.activePresetId !== 'vn63' || window.TouchAudioVnMap.province) selectProvince(null);
-    } else if (key === 'vn63_province') {
+    } else if (sheet === 5) {
       if (!window.TouchAudioVnMap.province) {
-        serial.appendSerialLog('TỜ_TỈNH: Hãy chọn tỉnh đã in trong ô "Phóng to tỉnh".', 'text-secondary');
+        serial.appendSerialLog('TỜ_TỈNH: Đây là tờ in cũ, hãy chọn đúng tỉnh trong ô "Phóng to tỉnh" hoặc in lại.', 'text-secondary');
         audio.playShortPulseTone(240, 'sine', 0.2);
       } else if (state.activePresetId !== 'vn63') loadCurriculumPreset('vn63');
     } else if (key && state.activePresetId !== key) loadCurriculumPreset(key);
@@ -637,6 +643,16 @@
         updateCornerMarkersDom();
         mapMod.renderWorkspaceCanvas();
         audio.playShortPulseTone(880, 'triangle', 0.12);
+      });
+    }
+
+    const fingerSel = document.getElementById('fingerModeSelect');
+    if (fingerSel) {
+      fingerSel.value = state.fingerMode;
+      fingerSel.addEventListener('change', () => {
+        state.fingerMode = fingerSel.value;
+        if (state.fingerMode === 'hand' && state.trackingMode === 'webcam') window.TouchAudioHand.load();
+        webcam.setStatus();
       });
     }
 

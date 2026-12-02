@@ -49,9 +49,19 @@
     return { u: x / 210, v: y / 297 };
   }
 
+  // Tay trần khi bộ nhận diện đã sẵn sàng; đang tải hoặc tải lỗi thì dùng bao màu
+  const usingHand = () => state.fingerMode === 'hand' && window.TouchAudioHand && window.TouchAudioHand.status === 'ready';
+  function handText() {
+    if (state.fingerMode !== 'hand') return 'Nhận ngón: bao ngón tay màu';
+    const s = window.TouchAudioHand ? window.TouchAudioHand.status : 'failed';
+    return s === 'ready' ? 'Nhận ngón: tay trần'
+      : s === 'loading' || s === 'idle' ? 'Đang tải bộ nhận diện tay trần… (tạm dùng bao màu)'
+        : 'Không tải được bộ nhận diện tay trần (cần Internet) — đang dùng bao màu';
+  }
+
   function setStatus() {
     const t = state.tracking;
-    const text =
+    const base =
       state.trackingMode !== 'webcam'
         ? 'Mô phỏng (chuột / cảm ứng)'
         : t.source === 'markers'
@@ -61,6 +71,7 @@
             : t.source === 'manual'
               ? '4 góc chỉnh tay (không đo được sai số)'
               : 'CHƯA THẤY MÃ GÓC — in tờ có mã hoặc chỉnh tay 4 góc';
+    const text = state.trackingMode === 'webcam' ? `${base} • ${handText()}` : base;
     const set = (id, s) => { const el = document.getElementById(id); if (el && el.textContent !== s) el.textContent = s; };
     set('calibration-status', text);
     set('trackingStatus', text);
@@ -148,6 +159,7 @@
       }
       state.trackingMode = 'webcam';
       lastVideoTime = -1;
+      if (state.fingerMode === 'hand' && window.TouchAudioHand) window.TouchAudioHand.load();
       resetCalibration();
       if (modeBtnText) modeBtnText.textContent = 'Chuyển sang Bản đồ Mô phỏng';
       if (serial) serial.appendSerialLog('CAM_TRÊN_CAO: Webcam đang chạy, đang dò 4 mã góc...', 'text-tertiary font-bold');
@@ -181,7 +193,15 @@
     // Đang kéo góc bằng tay hoặc đã chọn chỉnh tay thì không để mã ghi đè
     if (!state.alignCornersMode && state.tracking.source !== 'manual' && now - lastMarkerMs > MARKER_EVERY_MS) updateFromMarkers(rgba, now);
 
-    const f = toMm && !state.alignCornersMode ? FG.find(rgba, w, h, state.hsv, toMm) : null;
+    let f = null;
+    if (toMm && !state.alignCornersMode) {
+      if (usingHand()) {
+        const tip = window.TouchAudioHand.fingertip(video);
+        if (tip) f = { ...HG.apply(toMm, tip.x * w, tip.y * h), area: 0 };
+      } else {
+        f = FG.find(rgba, w, h, state.hsv, toMm);
+      }
+    }
     state.hsv.blobArea = f ? f.area : 0;
     const blobEl = document.getElementById('hsvBlobSizeText');
     if (blobEl) blobEl.textContent = `${state.hsv.blobArea} px²`;
@@ -199,5 +219,5 @@
     }
   }
 
-  window.TouchAudioWebcam = { toggleTrackingSource, processWebcamFrame, mmToView, useManualCorners, resetCalibration, setStatus };
+  window.TouchAudioWebcam = { usingHand, toggleTrackingSource, processWebcamFrame, mmToView, useManualCorners, resetCalibration, setStatus };
 })();

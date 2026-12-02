@@ -151,18 +151,45 @@
     }
     return coastal.get(k);
   }
+  const COASTAL = new Set(['Quảng Ninh', 'Hải Phòng', 'Thái Bình', 'Nam Định', 'Ninh Bình', 'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh',
+    'Quảng Bình', 'Quảng Trị', 'Thừa Thiên Huế', 'Đà Nẵng', 'Quảng Nam', 'Quảng Ngãi', 'Bình Định', 'Phú Yên', 'Khánh Hòa',
+    'Ninh Thuận', 'Bình Thuận', 'Bà Rịa - Vũng Tàu', 'TP. Hồ Chí Minh', 'Tiền Giang', 'Bến Tre', 'Trà Vinh', 'Sóc Trăng',
+    'Bạc Liêu', 'Cà Mau', 'Kiên Giang']);
+  const KM = SCALE / 110.7; // đơn vị bản đồ trên mỗi km
+  const provinceAtBase = (x, y) => provinceAt(...toMm([x, y]));
+  // Dữ liệu chừa trống lòng sông lớn: nhìn thẳng ra ngoài xem bờ bên kia có tỉnh nào không
+  const across = new Map();
+  function acrossWater(owner, a, b) {
+    const k = owner.id + edgeKey(a, b);
+    if (across.has(k)) return across.get(k);
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const ux = -(b[1] - a[1]) / l, uy = (b[0] - a[0]) / l;
+    const out = provinceAtBase(x + ux * 0.1, y + uy * 0.1) === owner ? -1 : 1;
+    const reach = COASTAL.has(owner.name) ? 6 : 20;
+    let found = null;
+    for (let d = 0.5; d <= reach && !found; d += 0.5) {
+      const q = provinceAtBase(x + out * ux * d * KM, y + out * uy * d * KM);
+      if (q === owner) break;
+      found = q;
+    }
+    across.set(k, found);
+    return found;
+  }
   let follow = null;
   function followSegs() {
     if (follow) return follow;
     const list = [];
-    const add = (a, b, kind) => list.push({ a: toMm(a), b: toMm(b), kind });
+    const add = (a, b, kind, other = null) => list.push({ a: toMm(a), b: toMm(b), kind, other });
     (current ? [current] : provinces).forEach(p => p.rings.forEach(r => {
-      if (perimeter(r) * view.ky < 25) return; // bỏ đảo nhỏ li ti
+      // Tờ tỉnh: dò phần đất chính và đảo lớn (vd. Phú Quốc); bỏ đảo nhỏ để hình không bị rối
+      if (current ? perimeter(r) < 0.25 * Math.max(...p.rings.map(perimeter)) : perimeter(r) * view.ky < 25) return;
       close(r).slice(1).forEach((b, i) => {
         if (a2(r[i], b)) return;
         const coast = isCoast(r[i], b);
-        if (current) add(r[i], b, coast ? 'coast' : 'province');
-        else if (coast) add(r[i], b, 'coast');
+        const other = coast ? acrossWater(p, r[i], b) : null;
+        const sea = coast && !other && COASTAL.has(p.name);
+        if (current) add(r[i], b, sea ? 'coast' : 'province', other);
+        else if (sea) add(r[i], b, 'coast');
       });
     }));
     if (!current) borderSegs.forEach(s => add(s.a, s.b, 'national'));
@@ -179,7 +206,7 @@
     if (!best) return null;
     const dx = best.b[0] - best.a[0], dy = best.b[1] - best.a[1], l = dx * dx + dy * dy;
     const t = l ? Math.max(0, Math.min(1, ((x - best.a[0]) * dx + (y - best.a[1]) * dy) / l)) : 0;
-    return { x: best.a[0] + dx * t, y: best.a[1] + dy * t, dist: bd, kind: best.kind, dx, dy };
+    return { x: best.a[0] + dx * t, y: best.a[1] + dy * t, dist: bd, kind: best.kind, other: best.other, dx, dy };
   }
   /** Các điểm cách nhau ~1 mm dọc viền, để tính đã dò được bao nhiêu phần. */
   function followMarks() {
@@ -203,6 +230,7 @@
   function followLabel(n) {
     if (n.kind === 'coast') return 'Giáp biển.';
     if (n.kind === 'national') return `Giáp ${country(n.x, n.y)}.`;
+    if (n.other) return `Giáp ${n.other.name}.`;
     const l = Math.hypot(n.dx, n.dy) || 1, ox = -n.dy / l, oy = n.dx / l;
     for (const k of [0.5, 1.5]) {
       const sides = [provinceAt(n.x + ox * k, n.y + oy * k), provinceAt(n.x - ox * k, n.y - oy * k)];
@@ -293,6 +321,9 @@
   root.TouchAudioVnMap = {
     setProvince, nearestFollow, followMarks, followLabel, followKey: () => (current ? current.id : 'VN'), provinceAt, edgeAlong, levelAt, poiAt, drawTo, toMm, project,
     get province() { return current; },
+    // Mỗi tỉnh một số tờ cố định (theo thứ tự trong dữ liệu)
+    sheetOf: id => 8 + provinces.findIndex(p => p.id === id),
+    provinceOfSheet: n => (n >= 8 && provinces[n - 8] ? provinces[n - 8].id : null),
     list: provinces.map(p => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     speech: () => [...provinces.map(p => `${p.name}.`), ...D.places.map(p => `${p.name}. ${p.text}`),
       ...provinces.map(p => `Bản đồ ${p.name} phóng to.`), ...provinces.map(p => `Giáp ${p.name}.`),

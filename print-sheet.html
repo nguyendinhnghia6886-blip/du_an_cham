@@ -43,7 +43,7 @@
   prov.value = VN.list.some(p => p.id === q.get('province')) ? q.get('province') : '';
   let custom = false;
   // Số tờ gắn liền với bản đồ để app tự mở đúng bài; ảnh riêng / giấy trắng dùng tờ 6 (không tự mở bài nào)
-  const sheetNo = () => custom || !src.value ? 6 : TouchAudioSheets[src.value === 'vn63' && prov.value ? 'vn63_province' : src.value];
+  const sheetNo = () => custom || !src.value ? 6 : src.value === 'vn63' && prov.value ? VN.sheetOf(prov.value) : TouchAudioSheets[src.value];
 
   function drawMarks() {
     let s = '';

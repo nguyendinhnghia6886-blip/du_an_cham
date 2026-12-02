@@ -4,8 +4,9 @@
  * ============================================================================
  */
 
-// Số tờ in (mã góc) ứng với từng bài. Tờ 5: một tỉnh phóng to (tỉnh đang chọn trong app).
-window.TouchAudioSheets = { himalaya: 0, vietnam: 1, math_cubic: 2, physics_circuit: 3, vn63: 4, vn63_province: 5 };
+// Số tờ in (mã góc) ứng với từng bài. Tờ 8-70: mỗi tỉnh một tờ (TouchAudioVnMap.sheetOf).
+// Tờ 5 là mã tỉnh dùng chung của bản in cũ.
+window.TouchAudioSheets = { himalaya: 0, vietnam: 1, math_cubic: 2, physics_circuit: 3, vn63: 4 };
 
 window.TouchAudioState = {
   activeView: 'live-workspace-and-camera',
@@ -36,6 +37,9 @@ window.TouchAudioState = {
   ],
 
   // Ngưỡng lọc màu HSV
+  // Cách nhận ngón tay qua camera: 'hand' = tay trần (MediaPipe), 'color' = bao ngón tay màu
+  fingerMode: 'hand',
+
   hsv: {
     hueCenter: 32,
     hueWidth: 16,

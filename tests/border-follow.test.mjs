@@ -60,6 +60,24 @@ for (const [id, speed, noise] of runs) {
   console.log(`${V.province.name}, ${speed} mm/giây, nghe hướng lệch ±${Math.round(noise * 57.3)}°: dò ${w.pct}%, ${w.on}% thời gian trên viền, lệch xa nhất ${w.worst.toFixed(0)} mm`);
   if (speed === 8) assert(w.pct >= 95, 'đi chậm mà vẫn không dò hết viền');
 }
+// 4. Cả 63 tỉnh: đi chậm thì dò hết viền; chỉ tỉnh ven biển / biên giới mới đọc "Giáp biển" / nước đó
+{
+  const SEA = 'Quảng Ninh,Hải Phòng,Thái Bình,Nam Định,Ninh Bình,Thanh Hóa,Nghệ An,Hà Tĩnh,Quảng Bình,Quảng Trị,Thừa Thiên Huế,Đà Nẵng,Quảng Nam,Quảng Ngãi,Bình Định,Phú Yên,Khánh Hòa,Ninh Thuận,Bình Thuận,Bà Rịa - Vũng Tàu,TP. Hồ Chí Minh,Tiền Giang,Bến Tre,Trà Vinh,Sóc Trăng,Bạc Liêu,Cà Mau,Kiên Giang'.split(',');
+  const CN = 'Quảng Ninh,Lạng Sơn,Cao Bằng,Hà Giang,Lào Cai,Lai Châu,Điện Biên'.split(',');
+  const LA = 'Điện Biên,Sơn La,Thanh Hóa,Nghệ An,Hà Tĩnh,Quảng Bình,Quảng Trị,Thừa Thiên Huế,Quảng Nam,Kon Tum'.split(',');
+  const KH = 'Kon Tum,Gia Lai,Đắk Lắk,Đắk Nông,Bình Phước,Tây Ninh,Long An,Đồng Tháp,An Giang,Kiên Giang'.split(',');
+  let min = 100; const onPct = [];
+  for (const { id, name } of V.list) {
+    V.setProvince(id);
+    const marks = V.followMarks(), labels = new Set(marks.map(m => V.followLabel(V.nearestFollow(...m))));
+    for (const [l, s] of [['Giáp biển.', SEA], ['Giáp Trung Quốc.', CN], ['Giáp Lào.', LA], ['Giáp Campuchia.', KH]]) assert.equal(labels.has(l), s.includes(name), `${name} ${l}`);
+    assert.equal(V.provinceOfSheet(V.sheetOf(id)), id);
+    const w = walk(id, 8, (marks.length * 2.2) / 8);
+    assert(w.pct >= 95, `${name}: chỉ dò được ${w.pct}%`);
+    min = Math.min(min, w.pct); onPct.push(w.on);
+  }
+  console.log(`63 tỉnh: tỉnh kém nhất dò ${min}%, thời gian trên viền ${Math.min(...onPct)}-${Math.max(...onPct)}%`);
+}
 V.setProvince(null); V.nearestFollow(50, 50);
 const t = performance.now(); for (let i = 0; i < 100; i++) V.nearestFollow(60 + i / 10, 80);
 console.log(`cả nước: ${((performance.now() - t) / 100).toFixed(2)} ms mỗi khung`);

@@ -97,6 +97,13 @@ for (let hide = 0; hide < 4; hide++) {
 { const m = MK.detect(render(VIEWS['thẳng']), 1280, 720); assert.equal(MK.solveSheet(m.slice(0, 2)), null); }
 // 4. Phân biệt cả 8 tờ
 for (let sheet = 0; sheet < 8; sheet++) assert.equal(MK.solveSheet(MK.detect(render(VIEWS['nghiêng'], { sheet }), 1280, 720)).sheet, sheet);
+// 4b. Mọi cặp mã (kể cả xoay) khác nhau >= 6 bit; tờ tỉnh đọc đúng số
+{ const rot = c => { let o = 0; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if ((c >> (y * 5 + x)) & 1) o |= 1 << (x * 5 + 4 - y); return o; };
+  const pc = n => { let k = 0; while (n) { n &= n - 1; k++; } return k; };
+  const C = MK.CODES, R = C.map(c => { const r = [c]; for (let i = 0; i < 3; i++) r.push(rot(r[i])); return r; });
+  let m = 25; for (let i = 0; i < C.length; i++) for (let j = i; j < C.length; j++) for (let k = i === j ? 1 : 0; k < 4; k++) m = Math.min(m, pc(R[i][k] ^ C[j]));
+  assert.equal(C.length, 284); assert(m >= 6, `khoảng cách ${m}`);
+  for (let sheet = 8; sheet < 71; sheet += 3) assert.equal(MK.solveSheet(MK.detect(render(VIEWS['nghiêng'], { sheet }), 1280, 720))?.sheet, sheet); }
 // 5. Ngón màu đỏ
 { const tip = { x: 100, y: 120 }, img = render(VIEWS['nghiêng'], { tip, color: [215, 25, 40] });
   const f = FG.find(img, 1280, 720, RED, MK.solveSheet(MK.detect(img, 1280, 720)).toMm);
