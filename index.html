@@ -29,13 +29,13 @@
         </div>
       </div>
 
-      <!-- Trạng thái mạch Arduino Nano V3 -->
-      <button title="Nhấn để kết nối cổng USB Serial (Arduino Nano V3)" class="connect-serial-trigger mx-2 px-3 py-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high transition-colors flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-secondary" type="button">
+      <!-- Trạng thái mạch ESP32-S3 SuperMini -->
+      <button title="Nhấn để kết nối cổng USB Serial (ESP32-S3 SuperMini)" class="connect-serial-trigger mx-2 px-3 py-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high transition-colors flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-secondary" type="button">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,0.7)] animate-pulse"></span>
-          <span class="font-label-sm text-label-sm text-on-surface-variant font-medium" id="sidebarNanoStatus">Nano V3 Hoạt động</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant font-medium" id="sidebarSerialStatus" aria-live="polite">Kết nối USB</span>
         </div>
-        <span class="font-label-sm text-label-sm text-tertiary bg-surface-container px-2 py-0.5 rounded font-mono" id="sidebarComBadge">COM4</span>
+        <span class="font-label-sm text-label-sm text-tertiary bg-surface-container px-2 py-0.5 rounded font-mono" id="sidebarComBadge">—</span>
       </button>
 
       <!-- 5 Phân hệ Điều hướng -->
@@ -68,7 +68,7 @@
       <div class="p-3 rounded-xl bg-surface-container flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
           <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Động cơ Xúc giác</span>
-          <span class="font-label-sm text-label-sm text-secondary font-bold" id="sidebarHapticHz">240 Hz</span>
+          <span class="font-label-sm text-label-sm text-secondary font-bold" id="sidebarHapticDuty">72% PWM</span>
         </div>
         <div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
           <div class="h-full w-4/5 rounded-full bg-primary-container shadow-[0_0_8px_rgba(56,189,248,0.6)] transition-all duration-200" id="sidebarHapticBar"></div>
@@ -148,11 +148,11 @@
                 </div>
               </div>
             </div>
-            <!-- Trạng thái Mạch Arduino -->
+            <!-- Trạng thái camera -->
             <div class="flex items-center gap-3 bg-surface-container-lowest px-3.5 py-2 rounded-lg">
               <span class="material-symbols-outlined text-[20px] text-secondary">memory</span>
               <div class="flex flex-col">
-                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Mạch Nano V3 / Cổng USB</span>
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Camera theo dõi</span>
                 <div class="flex items-center gap-2">
                   <span class="font-label-md text-label-md text-secondary font-bold">18ms</span>
                   <span class="font-label-sm text-label-sm text-on-surface-variant" id="trackingFpsText">| —</span>
@@ -415,7 +415,7 @@
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-[20px] text-secondary">vibration</span>
-                  <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Bộ Điều Khiển Mô-tơ Rung Vi Mô 3V</h4>
+                  <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Bộ Điều Khiển Mô-tơ Rung Vi Mô</h4>
                 </div>
                 <span class="font-label-sm text-label-sm text-tertiary font-bold bg-surface-container-lowest px-2.5 py-1 rounded">
                   Xung PWM Bật
@@ -423,10 +423,10 @@
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div class="bg-surface-container-lowest p-3 rounded-lg flex flex-col">
-                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Độ Rộng Xung (PWM 3V)</span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Độ rộng xung (PWM)</span>
                   <div class="flex items-baseline gap-2 mt-1">
                     <span class="font-headline-md text-headline-md font-bold text-secondary" id="hapticDutyPct">72%</span>
-                    <span class="font-label-sm text-label-sm text-on-surface-variant" id="hapticVoltOut">(Áp ra 2.8V)</span>
+                    <span class="font-label-sm text-label-sm text-on-surface-variant">(PWM)</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-surface-container-highest mt-2 overflow-hidden">
                     <div class="h-full bg-secondary rounded-full transition-all duration-150" id="hapticDutyBar" style="width: 72%;"></div>
@@ -470,9 +470,9 @@
                 <span class="material-symbols-outlined text-[22px]">auto_fix_high</span>
                 <span>Hiệu Chuẩn Màu HSV</span>
               </button>
-              <button aria-label="Phát xung thử mô-tơ 240Hz" class="min-h-[52px] px-6 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold flex items-center gap-2.5 shadow-[0_0_16px_rgba(255,185,95,0.35)] hover:brightness-110 active:scale-98 transition-all focus:outline-none focus:ring-2 focus:ring-secondary" id="dockPulseMotorBtn" type="button">
+              <button aria-label="Phát xung thử mô-tơ" class="min-h-[52px] px-6 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold flex items-center gap-2.5 shadow-[0_0_16px_rgba(255,185,95,0.35)] hover:brightness-110 active:scale-98 transition-all focus:outline-none focus:ring-2 focus:ring-secondary" id="dockPulseMotorBtn" type="button">
                 <span class="material-symbols-outlined text-[22px]">offline_bolt</span>
-                <span>Thử Mô-tơ Rung (240Hz)</span>
+                <span>Thử Mô-tơ Rung</span>
               </button>
               <button aria-label="Đọc thuyết minh giọng nói AI" class="min-h-[52px] px-5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center gap-2.5 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-secondary active:scale-98" id="dockTtsVoiceBtn" type="button">
                 <span class="material-symbols-outlined text-[22px] text-tertiary">settings_voice</span>
@@ -637,7 +637,7 @@
                 </div>
                 <div>
                   <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Vi điều khiển</span>
-                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Arduino Nano V3</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">ESP32-S3 SuperMini</span>
                 </div>
               </div>
               <button class="connect-serial-trigger inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold shadow hover:brightness-110" type="button">
@@ -647,16 +647,10 @@
             </div>
             <div class="space-y-1.5 pt-2">
               <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-                <span>CỔNG: <strong class="text-on-surface font-mono">COM4 / USB0</strong></span>
+                <span>CỔNG: <strong class="text-on-surface font-mono"><span id="serialPortStatus">Chưa kết nối</span></strong></span>
                 <span>TỐC ĐỘ: <strong class="text-on-surface font-mono">115200</strong></span>
               </div>
-              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-                <span>ĐỘ TRỄ TRUYỀN</span>
-                <span class="text-tertiary font-mono font-bold tracking-tight">3,8 ms ± 0,2ms</span>
-              </div>
-              <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
-                <div class="bg-tertiary h-full w-[94%]"></div>
-              </div>
+              <p class="text-error text-body-sm empty:hidden" id="serialConnectionMessage" role="status"></p>
             </div>
           </div>
 
@@ -669,7 +663,7 @@
                 </div>
                 <div>
                   <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant block">Mô-tơ Rung Đồng xu</span>
-                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Mạch Đệm ERM 3V</span>
+                  <span class="font-headline-sm text-headline-sm text-on-surface font-bold">Module rung ba chân</span>
                 </div>
               </div>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-label-sm text-label-sm font-semibold">
@@ -679,12 +673,11 @@
             </div>
             <div class="space-y-1.5 pt-2">
               <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-                <span>ÁP CHUẨN: <strong class="text-on-surface font-mono">3,00 V</strong></span>
-                <span>ÁP ĐO: <strong class="text-secondary font-mono">3,12 V</strong></span>
+                <span>Chân điều khiển: <strong class="text-on-surface font-mono">IN</strong></span>
               </div>
               <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
                 <span>TẢI XÚC GIÁC</span>
-                <span class="text-secondary font-mono font-bold">240 Hz • 85% PWM</span>
+                <span class="text-secondary font-mono font-bold">240 Hz (tần số PWM)</span>
               </div>
               <div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden mt-1">
                 <div class="bg-secondary h-full w-4/5"></div>
@@ -909,14 +902,15 @@
                   </div>
                   <div>
                     <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Bàn Thử Xung Rung ERM</h2>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">Kiểm tra các mẫu xung mô-tơ đồng xu 3V</p>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Kiểm tra các mẫu xung mô-tơ đồng xu</p>
                   </div>
                 </div>
-                <span class="text-secondary font-mono text-label-sm bg-surface-container px-2.5 py-1 rounded">CỘNG HƯỞNG 240Hz</span>
+                <span class="text-secondary font-mono text-label-sm bg-surface-container px-2.5 py-1 rounded">PWM 240 Hz</span>
               </div>
               <p class="text-on-surface-variant font-body-sm text-body-sm">
-                Truyền trực tiếp lệnh băm xung PWM tới chân D9 của mạch Arduino Nano V3 qua cáp USB Serial.
+                Nối ESP32-S3 qua USB rồi chọn kiểu rung. ESP32 điều khiển chân IN của module.
               </p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant empty:hidden" id="hapticDeviceMode" aria-live="polite"></p>
               <div class="flex flex-col gap-3">
                 <button class="haptic-trigger w-full min-h-[56px] p-4 rounded-xl bg-surface-container hover:bg-surface-container-high transition-all text-left flex items-center justify-between group focus:outline-none focus:ring-4 focus:ring-secondary active:scale-[0.98]" data-pattern="WAYPOINT_CLICK_40MS" type="button">
                   <div class="flex items-center gap-3">
@@ -1028,27 +1022,14 @@
                   <span class="w-3 h-3 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,0.8)]"></span>
                   <span class="font-label-md text-label-md text-on-surface font-bold">Nhật Ký Truyền Thông Serial</span>
                 </div>
-                <span class="font-label-sm text-label-sm text-tertiary font-mono bg-surface-container-lowest px-2 py-0.5 rounded">TRỰC TIẾP</span>
               </div>
               <div class="w-full h-80 bg-surface-container-lowest rounded-xl p-3 font-mono text-[11px] leading-relaxed text-on-surface-variant overflow-y-auto space-y-1.5 shadow-inner select-text" id="serial-terminal">
-                <div class="text-primary/70">[14:32:00.12] KHỞI_TẠO: Arduino Nano V3 trên cổng COM4</div>
-                <div class="text-primary/70">[14:32:00.18] BAUD 115200 :: Giao thức 8-N-1 sẵn sàng</div>
-                <div class="text-tertiary">[14:32:00.34] &lt;MA_TRẬN_A4&gt; Đã nạp hiệu chuẩn 210x297mm</div>
-                <div class="text-on-surface">[14:32:01.04] PHẢN_HỒI &lt;HAPTIC_OK&gt; Áp mô-tơ: 3,12V</div>
-                <div>[14:32:01.12] CAMERA_TRÊN_CAO khóa tâm màu (X:642, Y:489)</div>
-                <div class="text-secondary">[14:32:01.28] KÍCH_XUNG_RUNG: Chân D9 PWM 216 (85%)</div>
-                <div class="text-tertiary">[14:32:01.48] ĐỒNG_BỘ_4_GÓC: Sai số phối cảnh 0,04mm</div>
                 <div class="text-primary animate-pulse font-bold" id="terminal-cursor">&gt; _</div>
               </div>
               <form class="flex gap-1.5" id="serialCmdForm">
-                <input class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest border border-surface-container-highest font-mono text-xs text-on-surface focus:outline-none focus:border-primary" id="serialCmdInput" placeholder="PWM:200;DUR:50;PAT:CLICK" type="text"/>
+                <input aria-label="Lệnh USB Serial" class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest border border-surface-container-highest font-mono text-xs text-on-surface focus:outline-none focus:border-primary" id="serialCmdInput" placeholder="PWM:200;DUR:50;PAT:CLICK" type="text"/>
                 <button class="h-9 px-3 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold" type="submit">Gửi</button>
               </form>
-              <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-                <span>PHÁT: <strong class="text-on-surface font-mono">1,2 KB/s</strong></span>
-                <span>NHẬN: <strong class="text-on-surface font-mono">4,8 KB/s</strong></span>
-                <span class="text-tertiary">LỖI: 0</span>
-              </div>
             </section>
 
             <!-- Bảo trì Thiết bị -->
@@ -1062,15 +1043,15 @@
                 <span class="material-symbols-outlined text-[18px]">restore</span>
                 <span>Khôi Phục Thông Số Gốc</span>
               </button>
-              <button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110 shadow-lg transition-transform active:scale-[0.98]" id="firmware-btn" type="button">
-                <span class="material-symbols-outlined text-[18px]">upload</span>
-                <span>Nạp Firmware Nano v2.4</span>
-              </button>
+              <a class="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-2 hover:brightness-110" href="firmware/touchaudio_esp32s3/touchaudio_esp32s3.ino" download>
+                <span class="material-symbols-outlined text-[18px]">download</span>
+                <span>Tải firmware ESP32-S3 (.ino)</span>
+              </a>
               <div class="mt-2 p-3 rounded-lg bg-surface-container-lowest flex items-center gap-3">
                 <span class="material-symbols-outlined text-tertiary text-[20px]">security</span>
                 <div class="flex flex-col text-label-sm font-label-sm">
-                  <span class="text-on-surface font-semibold">Khóa Bảo Vệ Quá Áp Đang Bật</span>
-                  <span class="text-on-surface-variant">Giới hạn áp đỉnh mô-tơ rung ≤ 3,3V</span>
+                  <span class="text-on-surface font-semibold">Nguồn module rung</span>
+                  <span class="text-on-surface-variant">Cấp VCC theo định mức của module.</span>
                 </div>
               </div>
             </section>
@@ -1315,8 +1296,8 @@
                   <span class="material-symbols-outlined text-[22px]">equalizer</span>
                 </div>
                 <div>
-                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Cấu Hình Âm Thanh &amp; Bảo Vệ Mô-tơ</h2>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">Bộ phát sóng âm Web Audio &amp; giới hạn áp mô-tơ rung đồng xu 3V</p>
+                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Cấu Hình Âm Thanh</h2>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant">Bộ phát sóng âm Web Audio</p>
                 </div>
               </div>
 
@@ -1330,18 +1311,12 @@
                   </select>
                 </div>
 
-                <div class="space-y-1.5">
-                  <div class="flex justify-between">
-                    <label class="font-label-md text-label-md text-on-surface font-semibold" for="settingsVoltageClamp">Ngưỡng Giới Hạn Áp Bảo Vệ Mô-tơ 3V</label>
-                    <span class="font-mono text-label-sm text-tertiary font-bold" id="settingsVoltageClampVal">3.10 V</span>
-                  </div>
-                  <input class="w-full h-2.5 rounded-lg bg-surface-container-highest accent-tertiary cursor-pointer" id="settingsVoltageClamp" max="3.3" min="2.6" step="0.05" type="range" value="3.1"/>
-                </div>
+
               </div>
             </section>
           </div>
 
-          <!-- Cột Phải 7 Cột: Bảng BOM 103.000 VNĐ & Mã nạp Arduino Nano V3 -->
+          <!-- Cột Phải 7 Cột: Bảng BOM 103.000 VNĐ & Mã nạp ESP32-S3 SuperMini -->
           <div class="lg:col-span-7 flex flex-col gap-6">
             <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
               <div class="flex items-center justify-between flex-wrap gap-2">
@@ -1363,18 +1338,18 @@
                   </thead>
                   <tbody class="divide-y divide-surface-container-highest">
                     <tr>
-                      <td class="p-3 font-semibold text-on-surface">1. Vi điều khiển Arduino Nano V3</td>
-                      <td class="p-3 text-on-surface-variant">ATmega328P + CH340 USB-Serial (115200bps, băm xung PWM chân D9)</td>
+                      <td class="p-3 font-semibold text-on-surface">1. Vi điều khiển ESP32-S3 SuperMini</td>
+                      <td class="p-3 text-on-surface-variant">USB Serial 115200 bps, PWM cho chân IN của module rung</td>
                       <td class="p-3 text-right font-mono text-primary font-bold">55.000 đ</td>
                     </tr>
                     <tr>
                       <td class="p-3 font-semibold text-on-surface">2. Mô-tơ rung đồng xu (Coin Motor)</td>
-                      <td class="p-3 text-on-surface-variant">ERM 1027 đường kính 10mm, dày 2.7mm, áp định mức 3.0V DC, 240Hz</td>
+                      <td class="p-3 text-on-surface-variant">Module rung đồng xu có chân IN, VCC và GND</td>
                       <td class="p-3 text-right font-mono text-primary font-bold">15.000 đ</td>
                     </tr>
                     <tr>
-                      <td class="p-3 font-semibold text-on-surface">3. Tầng đệm Transistor &amp; Bảo vệ</td>
-                      <td class="p-3 text-on-surface-variant">Transistor NPN 2N2222 + Điện trở 220Ω + Diode chống dòng ngược 1N4007</td>
+                      <td class="p-3 font-semibold text-on-surface">3. Mạch điều khiển mô-tơ</td>
+                      <td class="p-3 text-on-surface-variant">Tích hợp trên module rung ba chân</td>
                       <td class="p-3 text-right font-mono text-primary font-bold">5.000 đ</td>
                     </tr>
                     <tr>
@@ -1398,52 +1373,9 @@
             </section>
 
             <section class="bg-surface-container-low rounded-xl p-6 shadow-xl flex flex-col gap-4">
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Mã Nguồn Nạp Mạch Arduino Nano V3 (`touchaudio_nano_v24.ino`)</h2>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">Sao chép và nạp trực tiếp qua Arduino IDE (Baudrate 115200, Chân PWM D9)</p>
-                </div>
-                <button class="h-10 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center gap-2 hover:brightness-110" id="copyArduinoCodeBtn" type="button">
-                  <span class="material-symbols-outlined text-[18px]">content_copy</span>
-                  <span>Sao chép Mã nạp Arduino (.ino)</span>
-                </button>
-              </div>
-              <pre class="w-full max-h-72 overflow-y-auto rounded-xl bg-surface-container-lowest p-4 font-mono text-xs text-primary leading-relaxed border border-surface-container-highest select-all" id="arduinoCodeBlock">// TouchAudio Map v2.4 - Firmware Arduino Nano V3 (THPT Thạch Thất)
-const int HAPTIC_PIN = 9;     // Chân D9 -> Trở 220Ω -> Base 2N2222 -> Mô-tơ 3V
-const int MAX_SAFE_PWM = 168; // Giới hạn áp đỉnh <= 3.2V trên đường nguồn 5V
-String inputBuffer = "";
-unsigned long motorOffTime = 0;
-bool motorActive = false;
-
-void setup() {
-  pinMode(HAPTIC_PIN, OUTPUT);
-  Serial.begin(115200);
-  analogWrite(HAPTIC_PIN, 120); delay(60); analogWrite(HAPTIC_PIN, 0);
-  Serial.println("KHỞI_TẠO: Mạch TouchAudio Nano V3 Sẵn sàng");
-}
-
-void loop() {
-  if (motorActive && millis() >= motorOffTime) {
-    analogWrite(HAPTIC_PIN, 0);
-    motorActive = false;
-  }
-  while (Serial.available() > 0) {
-    char c = (char)Serial.read();
-    if (c == '\n') {
-      int pwm = 150, dur = 50;
-      int pIdx = inputBuffer.indexOf("PWM:");
-      int dIdx = inputBuffer.indexOf("DUR:");
-      if (pIdx != -1) pwm = inputBuffer.substring(pIdx + 4).toInt();
-      if (dIdx != -1) dur = inputBuffer.substring(dIdx + 4).toInt();
-      pwm = constrain(pwm, 0, MAX_SAFE_PWM);
-      analogWrite(HAPTIC_PIN, pwm);
-      motorOffTime = millis() + dur;
-      motorActive = true;
-      Serial.println("PHẢN_HỒI &lt;HAPTIC_OK&gt; Áp ra: 3.10V");
-      inputBuffer = "";
-    } else if (c != '\r') inputBuffer += c;
-  }
-}</pre>
+              <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Firmware ESP32-S3 SuperMini</h2>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">Trong Arduino IDE, chọn ESP32S3 Dev Module, bật USB CDC On Boot và chọn Hardware CDC and JTAG. Sau khi nạp, đóng Serial Monitor để web mở được cổng USB.</p>
+              <a class="text-primary underline w-fit" href="firmware/touchaudio_esp32s3/touchaudio_esp32s3.ino" download>Tải touchaudio_esp32s3.ino</a>
             </section>
           </div>
         </div>

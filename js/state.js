@@ -88,12 +88,9 @@ window.TouchAudioState = {
   // Xúc giác & Web Serial
   hapticBaselinePct: 85,
   currentPwmPct: 72,
-  voltageClampMax: 3.1,
   loopLatencyMs: 16,
   serialConnected: false,
-  serialPort: null,
-  serialWriter: null,
-  serialPortName: 'COM4 (Mô phỏng)',
+  serialPortName: '',
   serialLogs: [],
 
   // Ghi âm & Phát lại hành trình ngón tay

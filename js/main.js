@@ -755,7 +755,7 @@
         audio.playShortPulseTone(240, 'sawtooth', 0.14);
         const origHtml = btn.innerHTML;
         btn.innerHTML =
-          '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Đang rung (240Hz)...</span>';
+          '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Đang gửi xung rung…</span>';
         setTimeout(() => {
           btn.innerHTML = origHtml;
         }, 550);
@@ -953,8 +953,7 @@
         e.preventDefault();
         const cmd = serialInput.value.trim();
         if (!cmd) return;
-        serial.appendSerialLog(`LỆNH_TAY >> ${cmd}`, 'text-primary font-bold');
-        serial.sendSerialCommand(85, 60, 'CLICK');
+        serial.sendManualCommand(cmd);
         serialInput.value = '';
       });
     }
@@ -988,21 +987,11 @@
         state.hapticBaselinePct = 85;
         if (intensitySlider) intensitySlider.value = '85';
         if (intensityVal) intensityVal.textContent = '85%';
-        serial.appendSerialLog('KHÔI_PHỤC_GỐC: Đã nạp lại thông số mặc định từ EEPROM.', 'text-secondary');
+        serial.appendSerialLog('KHÔI_PHỤC_GỐC: Đã đặt lại thông số của trang.', 'text-secondary');
         audio.playShortPulseTone(520, 'sine', 0.1);
       });
     }
 
-    const fwBtn = document.getElementById('firmware-btn');
-    if (fwBtn) {
-      fwBtn.addEventListener('click', () => {
-        serial.appendSerialLog('NẠP_FIRMWARE: Đang nạp touchaudio_nano_v24.ino vào Arduino Nano...', 'text-primary font-bold');
-        setTimeout(() => {
-          serial.appendSerialLog('HOÀN_TẤT_NẠP: Đã ghi 32.768 byte. Firmware Nano v2.4 sẵn sàng!', 'text-tertiary font-bold');
-          audio.playShortPulseTone(880, 'triangle', 0.18);
-        }, 650);
-      });
-    }
 
     document.querySelectorAll('.inspector-layer-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1207,31 +1196,6 @@
       waveSelect.addEventListener('change', e => {
         state.waveform = e.target.value;
         audio.playShortPulseTone(580, state.waveform, 0.15);
-      });
-    }
-
-    const clampInput = document.getElementById('settingsVoltageClamp');
-    const clampLabel = document.getElementById('settingsVoltageClampVal');
-    if (clampInput) {
-      clampInput.addEventListener('input', e => {
-        state.voltageClampMax = parseFloat(e.target.value);
-        if (clampLabel) clampLabel.textContent = `${state.voltageClampMax.toFixed(2)} V`;
-        serial.updateHapticUiReadout(state.currentPwmPct);
-      });
-    }
-
-    const copyInoBtn = document.getElementById('copyArduinoCodeBtn');
-    if (copyInoBtn) {
-      copyInoBtn.addEventListener('click', () => {
-        const codeEl = document.getElementById('arduinoCodeBlock');
-        if (!codeEl) return;
-        navigator.clipboard.writeText(codeEl.textContent || '');
-        const span = copyInoBtn.querySelector('span:last-child');
-        if (span) span.textContent = 'Đã sao chép Mã nguồn!';
-        audio.playShortPulseTone(880, 'triangle', 0.1);
-        setTimeout(() => {
-          if (span) span.textContent = 'Sao chép Mã nạp Arduino (.ino)';
-        }, 1800);
       });
     }
 
