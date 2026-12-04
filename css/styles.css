@@ -47,3 +47,11 @@ body.high-contrast-mode footer {
   outline: 1.5px solid #ffb95f !important;
 }
 
+#mapViewport {
+  touch-action: none;
+}
+
+/* Tên tỉnh trên bản đồ 34 tỉnh cần luôn đọc được khi mô phỏng. */
+#mapViewport.vn34-preview .map-label-overlay {
+  display: none;
+}

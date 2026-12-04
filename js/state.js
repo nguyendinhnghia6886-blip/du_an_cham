@@ -6,7 +6,7 @@
 
 // Số tờ in (mã góc) ứng với từng bài. Tờ 8-70: mỗi tỉnh một tờ (TouchAudioVnMap.sheetOf).
 // Tờ 5 là mã tỉnh dùng chung của bản in cũ.
-window.TouchAudioSheets = { himalaya: 0, vietnam: 1, math_cubic: 2, physics_circuit: 3, vn63: 4 };
+window.TouchAudioSheets = { himalaya: 0, vietnam: 1, math_cubic: 2, physics_circuit: 3, vn63: 4, vn34: 7 };
 
 window.TouchAudioState = {
   activeView: 'live-workspace-and-camera',
@@ -83,7 +83,8 @@ window.TouchAudioState = {
   ttsLang: 'vi-VN',
   ttsRate: 1.05,
   ttsVoiceURI: '',
-  lastTranscript: 'Chạm vào bản đồ và giữ 1,2 giây để nghe tên tỉnh hoặc đảo.',
+  lastTranscript: '',
+  dwellTranscript: false,
 
   // Xúc giác & Web Serial
   hapticBaselinePct: 85,

@@ -35,8 +35,9 @@ touchaudio-map/
 - **Muốn sửa tên bài học, tọa độ điểm mốc hoặc lời thuyết minh giọng đọc AI**: Mở file [`js/presets.js`](./js/presets.js).
 - **Muốn đổi màu sắc chủ đạo hoặc cỡ chữ**: Mở file [`css/tailwind.config.js`](./css/tailwind.config.js) hoặc [`css/styles.css`](./css/styles.css).
 - **Muốn chỉnh tần số âm thanh (440Hz – 880Hz) hoặc giọng đọc Tiếng Việt**: Mở file [`js/audio-tts.js`](./js/audio-tts.js).
-- **Sau khi sửa lời thuyết minh trong `presets.js`**: chạy `node tools/gen-tts-audio.mjs` (cần Internet) để tạo lại file giọng đọc tiếng Việt trong `audio/vi/`. Các file này được dùng khi trình duyệt không có giọng vi-VN (ví dụ Chrome trên Linux); trên Microsoft Edge ứng dụng dùng giọng online HoaiMy/NamMinh (cần Internet).
-- **Muốn dùng camera**: in tờ bản đồ từ [`print-sheet.html`](./print-sheet.html) ở tỉ lệ **100%** (không chọn "Vừa trang"), bật camera; cần thấy ít nhất 3/4 mã góc. Tay đưa vào từ mép dưới tờ giấy, đầu ngón đeo bao màu khác với màu bản đồ. Kiểm thử thuật toán: `node tests/tracking.test.mjs`.
+- **Bản đồ 34 tỉnh, thành** có trong danh sách **Bản đồ Việt Nam** của màn hình tương tác. Dữ liệu ghép từ bản đồ 63 tỉnh theo Nghị quyết 202/2025/QH15. Khi cần tạo lại dữ liệu, cài Shapely 2.x rồi chạy `python tools/build-vn34-map.py`.
+- **Lời thuyết minh Việt Nam** và nguồn theo địa danh nằm trong [`js/vn-narration.js`](./js/vn-narration.js) cho bản đồ 63 tỉnh và hai quần đảo, và [`js/vn34-narration.js`](./js/vn34-narration.js) cho bản đồ 34 tỉnh. Sau khi sửa lời đọc, chạy `node tools/gen-tts-audio.mjs` (cần Internet) để cập nhật MP3 dự phòng cho máy thiếu giọng tiếng Việt hoặc khi giọng trình duyệt gặp lỗi.
+- **Muốn dùng camera**: chọn **In A4** hoặc **In A3** trên bản đồ, rồi in dọc ở **100%** (không chọn "Vừa trang"). Bật camera và để lộ ít nhất 3 trong 4 mã góc. Cạnh mã đen dài 18 mm trên A4 và khoảng 25,5 mm trên A3. Tay đưa vào từ mép dưới tờ giấy, đầu ngón đeo bao màu khác với màu bản đồ. Kiểm thử thuật toán: `node tests/tracking.test.mjs`.
 - **Muốn chỉnh lệnh truyền USB Serial hoặc xung PWM mô-tơ rung**: Mở file [`js/serial-haptic.js`](./js/serial-haptic.js) và [`firmware/touchaudio_nano_v24.ino`](./firmware/touchaudio_nano_v24.ino).
 - **Muốn chỉnh thuật toán tách biên bản đồ hoặc vẽ hình**: Mở file [`js/map-layers.js`](./js/map-layers.js).
 

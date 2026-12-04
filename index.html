@@ -208,7 +208,7 @@
               <canvas class="absolute inset-0 w-full h-full transition-transform duration-200" height="360" id="workspaceMapCanvas" width="640"></canvas>
 
               <!-- Lớp HUD 1: Lưới tọa độ SVG -->
-              <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-35" xmlns="http://www.w3.org/2000/svg">
+              <svg class="map-label-overlay absolute inset-0 w-full h-full pointer-events-none opacity-35" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                   <pattern height="40" id="tactileGrid" patternUnits="userSpaceOnUse" width="40">
                     <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#38bdf8" stroke-dasharray="2,4" stroke-width="0.75"></path>
@@ -250,7 +250,7 @@
                   <div class="absolute w-full h-0.5 bg-primary/70"></div>
                   <div class="absolute h-full w-0.5 bg-primary/70"></div>
                 </div>
-                <div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-lg backdrop-blur-md whitespace-nowrap">
+                <div class="map-label-overlay absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-lg backdrop-blur-md whitespace-nowrap">
                   <span class="w-2 h-2 rounded-full bg-tertiary"></span>
                   <span class="font-label-sm text-label-sm font-bold text-on-surface" id="reticleTargetName">MỤC TIÊU: ĐỈNH EVEREST</span>
                   <span class="font-label-sm text-label-sm text-primary font-mono" id="reticleCoordText">X: 113.4mm Y: 124.7mm</span>
@@ -258,7 +258,7 @@
               </div>
 
               <!-- Lớp HUD 4: Huy hiệu Chạm mặt giấy (Giữa trên) -->
-              <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-surface-container-lowest/90 px-4 py-1.5 rounded-full flex items-center gap-3 backdrop-blur-md shadow-md pointer-events-none">
+              <div class="map-label-overlay absolute top-4 left-1/2 -translate-x-1/2 bg-surface-container-lowest/90 px-4 py-1.5 rounded-full flex items-center gap-3 backdrop-blur-md shadow-md pointer-events-none">
                 <div class="flex items-center gap-1.5">
                   <span class="w-2.5 h-2.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(86,229,169,1)]"></span>
                   <span class="font-label-sm text-label-sm font-bold text-on-surface">CHẠM MẶT GIẤY: CÓ</span>
@@ -268,7 +268,7 @@
               </div>
 
               <!-- Lớp HUD 5: Thông số Lọc màu HSV (Trái dưới) -->
-              <div class="absolute bottom-4 left-16 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-3 backdrop-blur-sm pointer-events-none">
+              <div class="map-label-overlay absolute bottom-4 left-16 bg-surface-container-lowest/90 px-3 py-1.5 rounded-lg flex items-center gap-3 backdrop-blur-sm pointer-events-none">
                 <div class="flex items-center gap-1.5">
                   <span class="w-3 h-3 rounded-full bg-secondary" title="Màu nắp đeo ngón tay đang theo dõi"></span>
                   <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ngưỡng HSV:</span>
@@ -279,9 +279,18 @@
 
             <p class="font-label-sm text-label-sm text-on-surface-variant">Bám tờ giấy: <strong class="text-on-surface" id="trackingStatus" role="status" aria-live="off">—</strong></p>
             <div class="flex flex-wrap items-center gap-2.5">
-              <div class="flex items-center gap-2" id="vnControls">
-                <label class="font-label-md text-label-md text-on-surface" for="vnProvinceSelect">Phóng to tỉnh</label>
-                <select class="h-11 px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="vnProvinceSelect"><option value="">Cả nước</option></select>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="font-label-md text-label-md text-on-surface" for="vnEditionSelect">Bản đồ Việt Nam</label>
+                <select class="h-11 max-w-full px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="vnEditionSelect">
+                  <option value="vn63">63 tỉnh, thành</option>
+                  <option value="vn34">34 tỉnh, thành</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-2" id="vnControls">
+                <div class="flex items-center gap-2" id="vnProvinceControls">
+                  <label class="font-label-md text-label-md text-on-surface" for="vnProvinceSelect">Phóng to tỉnh</label>
+                  <select class="h-11 px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="vnProvinceSelect"><option value="">Cả nước</option></select>
+                </div>
                 <button aria-pressed="false" class="h-11 px-4 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-bold ring-primary" id="borderFollowBtn" type="button">Dò đường viền</button>
                 <span class="font-label-sm text-label-sm text-on-surface-variant" id="borderFollowStatus"></span>
               </div>
@@ -289,7 +298,8 @@
                 <label class="font-label-md text-label-md text-on-surface" for="fingerModeSelect">Nhận ngón tay</label>
                 <select class="h-11 px-3 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md border-0" id="fingerModeSelect"><option value="hand">Tay trần (cần mạng)</option><option value="color">Bao ngón tay màu</option></select>
               </div>
-              <a class="print-sheet-link h-11 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center" href="print-sheet.html" target="_blank">In bản đồ này (A4)</a>
+              <a class="print-sheet-link h-11 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold flex items-center" href="print-sheet.html" target="_blank">In A4</a>
+              <a class="print-sheet-link h-11 px-4 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-bold flex items-center" href="print-sheet.html?size=a3" data-paper="a3" target="_blank">In A3</a>
             </div>
 
             <!-- 4 Nút Điều khiển Camera Nhanh -->
@@ -402,11 +412,16 @@
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[16px] text-tertiary">record_voice_over</span>
-                    <span class="font-label-sm text-label-sm text-tertiary font-bold uppercase">Phụ Đề Giọng Đọc Thuyết Minh AI (Giữ 1,2 giây)</span>
+                    <span class="font-label-sm text-label-sm text-tertiary font-bold uppercase">Phụ đề thuyết minh · Giữ <span id="liveDwellTime">1,2</span> giây</span>
                   </div>
                   <span class="hidden font-label-sm text-label-sm text-secondary animate-pulse" id="ttsSpeakingBadge">ĐANG ĐỌC...</span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface italic" id="liveVoiceTranscript">Chạm vào bản đồ và giữ 1,2 giây để nghe tên tỉnh hoặc đảo.</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant" id="liveDwellHint">Giữ tay để nghe thuyết minh. Di tay ra khỏi vùng để dừng.</p>
+                <p class="font-body-sm text-body-sm text-on-surface italic" id="liveVoiceTranscript"></p>
+                <details class="font-body-sm text-body-sm text-on-surface-variant" id="liveVoiceSources" hidden>
+                  <summary class="cursor-pointer">Nguồn thuyết minh</summary>
+                  <ul class="list-disc pl-6" id="liveVoiceSourceList"></ul>
+                </details>
               </div>
             </div>
 
@@ -1455,6 +1470,9 @@ void loop() {
   <!-- Các Module JavaScript chia nhỏ dễ chỉnh sửa -->
   <script src="js/presets.js"></script>
   <script src="js/vn-map-data.js"></script>
+  <script src="js/vn34-map-data.js"></script>
+  <script src="js/vn-narration.js"></script>
+  <script src="js/vn34-narration.js"></script>
   <script src="js/vn-map.js"></script>
   <script src="js/state.js"></script>
   <script src="js/tts-shared.js"></script>

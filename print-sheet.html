@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>In tờ bản đồ TouchAudio</title>
+<style id="pageSize">@page { size: A4 portrait; margin: 0; }</style>
 <style>
-  @page { size: A4 portrait; margin: 0; }
   body { margin: 0; font: 16px system-ui, sans-serif; background: #ddd; color: #111; }
   form { padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   button, select { font: inherit; padding: 6px 10px; }
   #sheet { position: relative; width: 210mm; height: 297mm; background: #fff; margin: 0 auto 16px; overflow: hidden; }
+  #sheet.a3 { width: 297mm; height: 420mm; }
   #map { position: absolute; inset: 0; width: 100%; height: 100%; }
   #marks { position: absolute; inset: 0; width: 100%; height: 100%; }
   @media print { form { display: none; } body { background: #fff; } #sheet { margin: 0; } }
@@ -18,15 +19,19 @@
 <body>
 <form onsubmit="return false">
   <strong id="noText"></strong>
+  <label>Khổ giấy <select id="paper" aria-label="Khổ giấy"><option>A4</option><option>A3</option></select></label>
   <label>Bản đồ <select id="src"></select></label>
   <label id="provLabel">Tỉnh <select id="prov"><option value="">Cả nước</option></select></label>
   <label>hoặc ảnh <input type="file" id="file" accept="image/*"></label>
-  <button type="button" onclick="print()">In (A4 dọc, tỉ lệ 100%)</button>
-  <span>Sau khi in, đo thử: cạnh mỗi mã đen phải đúng 18 mm.</span>
+  <button id="printButton" type="button" onclick="print()">In (A4 dọc, tỉ lệ 100%)</button>
+  <span>Sau khi in, kiểm tra cạnh mã đen: <span id="markerSize">18 mm</span>.</span>
 </form>
-<div id="sheet"><canvas id="map" width="1680" height="2376"></canvas><svg id="marks" viewBox="0 0 210 297"></svg></div>
+<div id="sheet"><canvas id="map" width="1680" height="2376"></canvas><svg id="marks" viewBox="0 0 210 297" preserveAspectRatio="none"></svg></div>
 <script src="js/presets.js"></script>
 <script src="js/vn-map-data.js"></script>
+<script src="js/vn34-map-data.js"></script>
+<script src="js/vn-narration.js"></script>
+<script src="js/vn34-narration.js"></script>
 <script src="js/vn-map.js"></script>
 <script src="js/state.js"></script>
 <script src="js/map-layers.js"></script>
@@ -39,6 +44,17 @@
   Object.values(TouchAudioPresets).forEach(p => src.add(new Option(p.title, p.id)));
   VN.list.forEach(p => prov.add(new Option(p.name, p.id)));
   const q = new URLSearchParams(location.search);
+  const paper = document.getElementById('paper');
+  paper.value = q.get('size') === 'a3' ? 'A3' : 'A4';
+  function setPaperSize() {
+    const a3 = paper.value === 'A3';
+    document.getElementById('sheet').classList.toggle('a3', a3);
+    document.getElementById('pageSize').textContent = `@page { size: ${paper.value} portrait; margin: 0; }`;
+    document.getElementById('printButton').textContent = `In (${paper.value} dọc, tỉ lệ 100%)`;
+    document.getElementById('markerSize').textContent = a3 ? 'khoảng 25,5 mm' : '18 mm';
+  }
+  paper.onchange = setPaperSize;
+  setPaperSize();
   src.value = TouchAudioPresets[q.get('map')] ? q.get('map') : 'vn63';
   prov.value = VN.list.some(p => p.id === q.get('province')) ? q.get('province') : '';
   let custom = false;
@@ -61,12 +77,18 @@
     document.getElementById('marks').innerHTML = s;
   }
   function clear() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, map.width, map.height); }
-  // Cùng cách trải 640x360 -> 210x297 mm như ứng dụng, để vị trí trên giấy khớp vị trí rung
+  // Hai khổ giấy dùng chung tọa độ 210 × 297 cho cả bản đồ và mã góc.
+  // Camera quy về lưới này từ các mã, nên tờ A3 vẫn nhận đúng vị trí chạm.
   function drawPreset() {
     clear();
     document.getElementById('provLabel').hidden = src.value !== 'vn63';
     if (!src.value) return;
-    if (src.value === 'vn63') { VN.setProvince(prov.value); VN.drawTo(ctx, map.width, map.height); return; }
+    if (TouchAudioPresets[src.value].a4) {
+      VN.selectEdition(src.value);
+      VN.setProvince(prov.value);
+      VN.drawTo(ctx, map.width, map.height);
+      return;
+    }
     TouchAudioMap.buildPresetLayers(src.value);
     const { binaryCanvas, binaryCtx, MAP_W, MAP_H } = TouchAudioCanvases;
     const im = binaryCtx.getImageData(0, 0, MAP_W, MAP_H), d = im.data;

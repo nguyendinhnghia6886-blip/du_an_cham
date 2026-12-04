@@ -108,6 +108,22 @@ for (let sheet = 0; sheet < 8; sheet++) assert.equal(MK.solveSheet(MK.detect(ren
 { const tip = { x: 100, y: 120 }, img = render(VIEWS['nghiêng'], { tip, color: [215, 25, 40] });
   const f = FG.find(img, 1280, 720, RED, MK.solveSheet(MK.detect(img, 1280, 720)).toMm);
   console.log('ngón đỏ lệch', Math.hypot(f.x - tip.x, f.y - tip.y).toFixed(2), 'mm'); assert(Math.hypot(f.x - tip.x, f.y - tip.y) < 1.5); }
+// Tờ 63 tỉnh nghiêng: tọa độ ngón tay đã hiệu chuẩn đi vào cả hai vùng và ra biển.
+{
+  const app = vm.createContext({ window: {} });
+  for (const file of ['presets', 'vn-map-data', 'vn-narration', 'vn-map']) {
+    vm.runInContext(fs.readFileSync(new URL(`../js/${file}.js`, import.meta.url), 'utf8'), app);
+  }
+  const V = app.window.TouchAudioVnMap;
+  for (const [x, y, expected] of [[132, 134, 'hoang-sa'], [151, 238, 'truong-sa'], [155, 170, null]]) {
+    const frame = render(VIEWS['nghiêng'], { sheet: 4, tip: { x, y } });
+    const solved = MK.solveSheet(MK.detect(frame, 1280, 720));
+    assert.equal(solved?.sheet, 4);
+    const tip = FG.find(frame, 1280, 720, BLUE, solved.toMm);
+    assert(tip && Math.hypot(tip.x - x, tip.y - y) < 1.5);
+    assert.equal(V.poiAt(tip.x, tip.y)?.id ?? null, expected);
+  }
+}
 // 6. Ảnh nhiễu không sinh mã giả
 { let fake = 0; for (let k = 0; k < 10; k++) { const d = new Uint8ClampedArray(640 * 360 * 4); for (let y = 0; y < 360; y++) for (let x = 0; x < 640; x++) { const v = ((Math.imul((x >> 3) * 73856093 ^ (y >> 3) * 19349663 ^ k * 83492791, 2654435761) >>> 24) & 1) * 255, i = (y * 640 + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } fake += MK.detect(d, 640, 360).length; } assert.equal(fake, 0); }
 { const img = render(VIEWS['nghiêng']), t = performance.now(); for (let i = 0; i < 10; i++) MK.detect(img, 1280, 720); const a = performance.now(); for (let i = 0; i < 10; i++) FG.find(img, 1280, 720, BLUE, [1, 0, 0, 0, 1, 0, 0, 0, 1]); console.log(`thời gian: mã ${((a - t) / 10).toFixed(0)} ms, ngón ${((performance.now() - a) / 10).toFixed(0)} ms mỗi khung 1280x720`); }

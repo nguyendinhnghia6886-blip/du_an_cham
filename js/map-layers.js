@@ -376,6 +376,7 @@
     // Bản đồ A4 dọc hiện đúng tỉ lệ; chế độ camera và các bài khác giữ khung 16:9
     const tall = !!preset.a4 && state.trackingMode === 'simulation';
     const vp = document.getElementById('mapViewport');
+    vp?.classList.toggle('vn34-preview', tall && preset.id === 'vn34');
     if (vp && vp.style.aspectRatio !== (tall ? '210 / 297' : '16 / 9')) {
       vp.style.aspectRatio = tall ? '210 / 297' : '16 / 9';
       canvas.width = tall ? 1050 : 640;

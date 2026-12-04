@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tạo sẵn file giọng đọc tiếng Việt (MP3) cho mọi lời thuyết minh cố định trong js/presets.js.
+ * Tạo sẵn MP3 tiếng Việt cho lời đọc cố định trong cả hai bản đồ và các học liệu khác.
  * Dùng khi trình duyệt không có giọng vi-VN (vd. Chrome trên Linux).
  *
  * Cách chạy (cần Internet, chạy lại mỗi khi sửa lời thuyết minh trong presets.js):
@@ -22,7 +22,8 @@ const MANIFEST = path.join(ROOT, 'js', 'tts-manifest.js');
 const sandbox = { window: {}, TextEncoder };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const f of ['js/tts-shared.js', 'js/presets.js', 'js/vn-map-data.js', 'js/vn-map.js']) {
+for (const f of ['js/tts-shared.js', 'js/presets.js', 'js/vn-map-data.js', 'js/vn-narration.js',
+  'js/vn34-map-data.js', 'js/vn34-narration.js', 'js/vn-map.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
 }
 const PRESETS = sandbox.window.TouchAudioPresets;
@@ -32,7 +33,7 @@ const { splitSentences, hashText, normalize } = sandbox.window.TouchAudioTtsShar
 const texts = ['Đã chuyển sang giọng đọc Tiếng Việt.'];
 texts.push(...sandbox.window.TouchAudioVnMap.speech());
 for (const p of Object.values(PRESETS)) {
-  if (p.a4) continue; // bản đồ 63 tỉnh đã liệt kê ở trên
+  if (p.a4) continue; // Hai học liệu bản đồ Việt Nam đã liệt kê ở trên.
   if (p.summary_vi) texts.push(p.summary_vi);
   const pois = p.pois || [];
   if (pois[0]) texts.push(`Đã nạp học liệu: ${p.title}. ${pois[0].description_vi}`);

@@ -16,6 +16,31 @@
   const webcam = window.TouchAudioWebcam;
   const charts = window.TouchAudioCharts;
 
+  function resetDwell() {
+    audio.stopDwellSpeech();
+    state.hoveredPoi = null;
+    state.dwellProgress = 0;
+    state.dwellTriggeredForId = null;
+  }
+
+  function showNarrationSources(poiId) {
+    const details = document.getElementById('liveVoiceSources');
+    const list = document.getElementById('liveVoiceSourceList');
+    const urls = (window.TouchAudioVn34Narration[poiId] || window.TouchAudioVnNarration[poiId])?.sources || [];
+    details.hidden = urls.length === 0;
+    list.replaceChildren(...urls.map((url, index) => {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'underline';
+      link.textContent = `Nguồn ${index + 1} · ${new URL(url).hostname}`;
+      li.append(link);
+      return li;
+    }));
+  }
+
   // ==================== 1. CẬP NHẬT TỌA ĐỘ NGÓN TAY & PHẢN HỒI ĐA GIÁC QUAN ====================
   function updateStylusPositionMm(newX_mm, newY_mm) {
     const clampedX = Math.max(0, Math.min(210, newX_mm));
@@ -78,6 +103,7 @@
       }
     }
 
+    audio.stopDwellSpeech(matchedPoi?.id);
     if (matchedPoi) {
       if (!state.hoveredPoi || state.hoveredPoi.id !== matchedPoi.id) {
         state.hoveredPoi = matchedPoi;
@@ -126,9 +152,7 @@
   // Ngón tay rời khỏi tờ giấy: hủy đếm giờ điểm mốc để không tự đọc khi không có tay
   window.TouchAudioFingerLost = function () {
     state.fingerPresent = false;
-    state.hoveredPoi = null;
-    state.dwellProgress = 0;
-    state.dwellTriggeredForId = null;
+    resetDwell();
     state.onBoundary = false;
     audio.updateContinuousSpatialSynth(false);
     mapMod.renderWorkspaceCanvas();
@@ -247,9 +271,17 @@
     const dwellCircle = document.getElementById('dwellProgressCircle');
 
     function tick(now) {
+      if (state.trackingMode === 'webcam') {
+        webcam.processWebcamFrame((x, y) => {
+          if (!state.fingerPresent && PRESETS[state.activePresetId]?.a4) resetDwell();
+          state.fingerPresent = true;
+          updateStylusPositionMm(x, y);
+        });
+      }
       runBorderFollow(now);
 
-      if (state.hoveredPoi && !state.borderFollow) {
+      if (state.hoveredPoi && !state.borderFollow && (!PRESETS[state.activePresetId]?.a4 ||
+        (state.fingerPresent && state.activeView === 'live-workspace-and-camera' && !state.alignCornersMode))) {
         const elapsedSec = (now - state.dwellStartMs) / 1000;
         state.dwellProgress = Math.min(1, elapsedSec / state.dwellTargetSeconds);
 
@@ -264,18 +296,13 @@
           const text = state.ttsLang.startsWith('vi')
             ? state.hoveredPoi.description_vi
             : state.hoveredPoi.description_en;
-          audio.speakText(text, state.ttsLang);
+          const owner = PRESETS[state.activePresetId]?.a4 ? state.hoveredPoi.id : null;
+          audio.speakText(text, state.ttsLang, owner);
+          if (owner !== null) showNarrationSources(owner);
           serial.sendSerialCommand(state.hoveredPoi.pwm || 85, 180, state.hoveredPoi.dwellPattern || 'DOUBLE');
         }
       } else if (dwellCircle) {
         dwellCircle.style.strokeDashoffset = '226';
-      }
-
-      if (state.trackingMode === 'webcam') {
-        webcam.processWebcamFrame((x, y) => {
-          state.fingerPresent = true;
-          updateStylusPositionMm(x, y);
-        });
       }
 
       if (eqBars.length > 0) {
@@ -311,6 +338,10 @@
 
   // ==================== 3. ĐIỀU HƯỚNG SPA & GẮN SỰ KIỆN GIAO DIỆN ====================
   function switchSpaView(targetPath) {
+    if (PRESETS[state.activePresetId]?.a4 && targetPath !== state.activeView) {
+      state.fingerPresent = false;
+      resetDwell();
+    }
     state.activeView = targetPath;
     document.querySelectorAll('.spa-view').forEach(sec => {
       if (sec.id === `view-${targetPath}`) {
@@ -360,6 +391,8 @@
   function setBorderFollow(on) {
     if (state.borderFollow === on) return;
     state.borderFollow = on;
+    if (on) audio.stopDwellSpeech();
+    state.dwellTriggeredForId = null;
     state.dwellStartMs = performance.now();
     if (on) follower.reset();
     const btn = document.getElementById('borderFollowBtn');
@@ -392,10 +425,13 @@
   function updatePrintLink() {
     const p = window.TouchAudioVnMap.province;
     const q = `print-sheet.html?map=${state.activePresetId}` + (state.activePresetId === 'vn63' && p ? `&province=${p.id}` : '');
-    document.querySelectorAll('.print-sheet-link').forEach(a => a.setAttribute('href', q));
+    document.querySelectorAll('.print-sheet-link').forEach(a => {
+      a.href = a.dataset.paper === 'a3' ? `${q}&size=a3` : q;
+    });
   }
 
   function selectProvince(id) {
+    window.TouchAudioVnMap.selectEdition('vn63');
     window.TouchAudioVnMap.setProvince(id);
     const sel = document.getElementById('vnProvinceSelect');
     if (sel) sel.value = id || '';
@@ -425,6 +461,17 @@
   function loadCurriculumPreset(presetId) {
     const preset = PRESETS[presetId];
     if (!preset) return;
+    resetDwell();
+    const dwellHint = document.getElementById('liveDwellHint');
+    if (dwellHint) dwellHint.hidden = !preset.a4;
+    if (!preset.a4 || state.activePresetId !== presetId) {
+      state.dwellTranscript = false;
+      showNarrationSources(null);
+    }
+    if (preset.a4) {
+      window.TouchAudioVnMap.selectEdition(presetId);
+      state.fingerPresent = false;
+    }
     state.activePresetId = presetId;
 
     const titleBanner = document.getElementById('activeSessionTitle');
@@ -434,6 +481,9 @@
 
     const vnControls = document.getElementById('vnControls');
     if (vnControls) vnControls.classList.toggle('hidden', !preset.a4);
+    document.getElementById('vnProvinceControls')?.classList.toggle('hidden', presetId !== 'vn63');
+    const editionSelect = document.getElementById('vnEditionSelect');
+    if (editionSelect) editionSelect.value = preset.a4 ? presetId : '';
     updatePrintLink();
     state.hoveredPoi = null;
     state.onBoundary = false;
@@ -531,7 +581,7 @@
         if (label) label.textContent = state.audioMuted ? 'TẮT TIẾNG' : `${Math.round(state.masterVolume * 100)} dB`;
         if (state.audioMuted) {
           audio.updateContinuousSpatialSynth(false);
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          audio.stopSpeech();
         } else {
           audio.playShortPulseTone(660, 'sine', 0.08);
         }
@@ -580,6 +630,7 @@
           return;
         }
 
+        if (!state.fingerPresent && PRESETS[state.activePresetId]?.a4) resetDwell();
         state.fingerPresent = true;
         updateStylusPositionMm(u * 210, v * 297);
       };
@@ -613,13 +664,17 @@
         }
       });
 
-      viewport.addEventListener('pointerup', () => {
+      viewport.addEventListener('pointerup', e => {
         state.draggingCornerIdx = -1;
+        if (e.pointerType !== 'mouse' && state.trackingMode === 'simulation') window.TouchAudioFingerLost();
       });
 
+      viewport.addEventListener('pointercancel', () => {
+        if (state.trackingMode === 'simulation') window.TouchAudioFingerLost();
+      });
       viewport.addEventListener('pointerleave', () => {
         state.draggingCornerIdx = -1;
-        if (state.trackingMode === 'simulation') state.fingerPresent = false;
+        if (state.trackingMode === 'simulation') window.TouchAudioFingerLost();
         state.continuousAudioEnabled = false;
         audio.updateContinuousSpatialSynth(false);
       });
@@ -664,6 +719,11 @@
       window.TouchAudioVnMap.list.forEach(p => provinceSelect.add(new Option(p.name, p.id)));
       provinceSelect.addEventListener('change', () => selectProvince(provinceSelect.value));
     }
+    const editionSelect = document.getElementById('vnEditionSelect');
+    if (editionSelect) editionSelect.addEventListener('change', () => {
+      if (editionSelect.value === 'vn63') selectProvince(null);
+      else loadCurriculumPreset(editionSelect.value);
+    });
 
     const alignCornersBtn = document.getElementById('hudAlignCornersBtn');
     if (alignCornersBtn) {
@@ -1199,6 +1259,8 @@
       dwellInput.addEventListener('input', e => {
         state.dwellTargetSeconds = parseFloat(e.target.value);
         if (dwellLabel) dwellLabel.textContent = `${state.dwellTargetSeconds.toFixed(1)} giây`;
+        const hint = document.getElementById('liveDwellTime');
+        if (hint) hint.textContent = state.dwellTargetSeconds.toLocaleString('vi-VN', { minimumFractionDigits: 1 });
       });
     }
 

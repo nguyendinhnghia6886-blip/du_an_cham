@@ -145,6 +145,24 @@
 
   let clipAudio = null;
   let clipQueue = [];
+  let speechTurn = 0;
+  let speechOwner = null;
+
+  function showSpeaking(on) {
+    document.getElementById('ttsSpeakingBadge')?.classList.toggle('hidden', !on);
+  }
+
+  function stopSpeech() {
+    speechTurn++;
+    speechOwner = null;
+    stopClips();
+    window.speechSynthesis?.cancel();
+    showSpeaking(false);
+  }
+
+  function stopDwellSpeech(nextOwner = null) {
+    if (speechOwner !== null && speechOwner !== nextOwner) stopSpeech();
+  }
 
   function stopClips() {
     clipQueue = [];
@@ -166,9 +184,11 @@
 
   function playClips(clips, onDone) {
     stopClips();
+    const turn = speechTurn;
     clipQueue = clips.slice();
     let missing = 0;
     const playNext = () => {
+      if (turn !== speechTurn) return;
       if (!clipQueue.length) {
         clipAudio = null;
         onDone(missing);
@@ -194,28 +214,33 @@
     playNext();
   }
 
-  function speakText(text, langOverride) {
+  function speakText(text, langOverride, owner = null) {
     if (!text) return;
-    state.lastTranscript = '“' + text + '”';
-    const transcriptEl = document.getElementById('liveVoiceTranscript');
-    if (transcriptEl) transcriptEl.textContent = state.lastTranscript;
+    stopSpeech();
+    if (owner !== null || !state.dwellTranscript) {
+      state.lastTranscript = '“' + text + '”';
+      const transcriptEl = document.getElementById('liveVoiceTranscript');
+      if (transcriptEl) transcriptEl.textContent = state.lastTranscript;
+    }
+    if (owner !== null) state.dwellTranscript = true;
     if (state.audioMuted) return;
 
     const targetLang = langOverride || state.ttsLang || 'vi-VN';
     const serial = window.TouchAudioSerial;
-    const ttsBadge = document.getElementById('ttsSpeakingBadge');
-    const showBadge = on => ttsBadge && ttsBadge.classList.toggle('hidden', !on);
-
-    // Dừng mọi câu đang đọc dở
-    stopClips();
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    const turn = speechTurn;
+    speechOwner = owner;
+    const finish = () => {
+      if (turn !== speechTurn) return;
+      speechOwner = null;
+      showSpeaking(false);
+    };
 
     const voice = 'speechSynthesis' in window ? pickVoice(targetLang) : null;
 
-    if (!voice) {
-      // Không có giọng đúng ngôn ngữ -> KHÔNG để giọng Anh đánh vần; phát file thu sẵn
-      const clips = targetLang.startsWith('vi') ? resolveClips(text) : [];
+    function playFallback(remaining) {
+      const clips = targetLang.startsWith('vi') ? remaining.flatMap(resolveClips) : [];
       if (!clips.some(c => c.url)) {
+        finish();
         if (serial) {
           serial.appendSerialLog(
             `CẢNH_BÁO_TTS: Máy không có giọng ${targetLang} và câu này chưa có file thu sẵn. ` +
@@ -225,9 +250,10 @@
         }
         return;
       }
-      showBadge(true);
+      showSpeaking(true);
       playClips(clips, missing => {
-        showBadge(false);
+        if (turn !== speechTurn) return;
+        finish();
         if (missing && serial) {
           serial.appendSerialLog(
             `CẢNH_BÁO_TTS: Bỏ qua ${missing} câu chưa có file thu sẵn (chạy lại tools/gen-tts-audio.mjs).`,
@@ -241,29 +267,39 @@
           'text-tertiary'
         );
       }
+    }
+
+    const lines = owner !== null ? ttsShared.splitSentences(text) : [text];
+    if (!voice || (targetLang.startsWith('vi') && voice.localService === false && navigator.onLine === false)) {
+      playFallback(lines);
       return;
     }
 
-    try {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = voice.lang || targetLang;
-      utter.voice = voice;
-      utter.rate = state.ttsRate || 1.0;
-      utter.volume = Math.max(0, Math.min(1, state.masterVolume));
-
-      showBadge(true);
-      utter.onend = () => showBadge(false);
-      utter.onerror = () => showBadge(false);
-
-      window.speechSynthesis.speak(utter);
-      if (serial) {
-        serial.appendSerialLog(
-          'GIỌNG_ĐỌC_AI >> [' + voice.name + '] "' + text.slice(0, 58) + '..."',
-          'text-tertiary'
-        );
+    function speakLine(index) {
+      if (turn !== speechTurn) return;
+      if (index === lines.length) { finish(); return; }
+      try {
+        const utter = new SpeechSynthesisUtterance(lines[index]);
+        utter.lang = voice.lang || targetLang;
+        utter.voice = voice;
+        utter.rate = state.ttsRate || 1.0;
+        utter.volume = Math.max(0, Math.min(1, state.masterVolume));
+        utter.onend = () => speakLine(index + 1);
+        utter.onerror = () => {
+          if (turn === speechTurn) playFallback(lines.slice(index));
+        };
+        window.speechSynthesis.speak(utter);
+      } catch {
+        playFallback(lines.slice(index));
       }
-    } catch (e) {
-      showBadge(false);
+    }
+    showSpeaking(true);
+    speakLine(0);
+    if (serial) {
+      serial.appendSerialLog(
+        'GIỌNG_ĐỌC_AI >> [' + voice.name + '] "' + text.slice(0, 58) + '..."',
+        'text-tertiary'
+      );
     }
   }
 
@@ -280,6 +316,8 @@
     playShortPulseTone,
     updateContinuousSpatialSynth,
     speakText,
+    stopSpeech,
+    stopDwellSpeech,
     sampleSpectrumData
   };
 })();

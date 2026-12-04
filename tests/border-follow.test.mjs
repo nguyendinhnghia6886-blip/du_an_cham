@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 globalThis.window = globalThis;
-for (const f of ['presets', 'vn-map-data', 'vn-map', 'border-follow'])
+for (const f of ['presets', 'vn-map-data', 'vn-narration', 'vn-map', 'border-follow'])
   vm.runInThisContext(fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8'));
 const V = globalThis.TouchAudioVnMap, B = globalThis.TouchAudioBorder;
 
